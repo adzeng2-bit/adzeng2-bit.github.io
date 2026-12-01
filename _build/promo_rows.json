@@ -104,20 +104,20 @@
   "msrp": "72,000,000원",
   "cash": {
    "rate": "13%",
-   "amt": "−9,370,000원",
+   "amt": "−9,360,000원",
    "zero": null,
    "none": null
   },
   "fin": {
-   "rate": "MBF 4%",
-   "amt": "−12,250,000원",
+   "rate": "MBF 5%",
+   "amt": "−12,960,000원",
    "zero": "무이자 24개월",
    "none": null
   },
-  "price": "62,630,000원",
+  "price": "62,640,000원",
   "consult": false,
-  "cash_price": 62630000,
-  "fin_price": 59750000
+  "cash_price": 62640000,
+  "fin_price": 59040000
  },
  {
   "seg": "pv-c",
@@ -133,15 +133,15 @@
    "none": null
   },
   "fin": {
-   "rate": "MBF 4%",
-   "amt": "−9,120,000원",
+   "rate": "MBF 5%",
+   "amt": "−9,765,000원",
    "zero": "무이자 24개월",
    "none": null
   },
   "price": "58,590,000원",
   "consult": false,
   "cash_price": 58590000,
-  "fin_price": 55980000
+  "fin_price": 55335000
  },
  {
   "seg": "pv-c",
@@ -157,15 +157,15 @@
    "none": null
   },
   "fin": {
-   "rate": "MBF 4%",
-   "amt": "−9,570,000원",
+   "rate": "MBF 5%",
+   "amt": "−10,245,000원",
    "zero": "무이자 24개월",
    "none": null
   },
   "price": "61,470,000원",
   "consult": false,
   "cash_price": 61470000,
-  "fin_price": 58730000
+  "fin_price": 58055000
  },
  {
   "seg": "pv-c",
@@ -176,20 +176,20 @@
   "msrp": "66,300,000원",
   "cash": {
    "rate": "10%",
-   "amt": "−6,640,000원",
+   "amt": "−6,630,000원",
    "zero": null,
    "none": null
   },
   "fin": {
-   "rate": "MBF 4%",
-   "amt": "−9,290,000원",
+   "rate": "MBF 5%",
+   "amt": "−9,945,000원",
    "zero": null,
    "none": null
   },
-  "price": "59,660,000원",
+  "price": "59,670,000원",
   "consult": false,
-  "cash_price": 59660000,
-  "fin_price": 57010000
+  "cash_price": 59670000,
+  "fin_price": 56355000
  },
  {
   "seg": "pv-e",
@@ -247,21 +247,21 @@
   "new": null,
   "msrp": "94,800,000원",
   "cash": {
-   "rate": "8%",
-   "amt": "−7,590,000원",
+   "rate": "10%",
+   "amt": "−9,480,000원",
    "zero": null,
    "none": null
   },
   "fin": {
    "rate": "MBF 4%",
-   "amt": "−11,380,000원",
+   "amt": "−13,272,000원",
    "zero": "무이자 24개월",
    "none": null
   },
-  "price": "87,210,000원",
+  "price": "85,320,000원",
   "consult": false,
-  "cash_price": 87210000,
-  "fin_price": 83420000
+  "cash_price": 85320000,
+  "fin_price": 81528000
  },
  {
   "seg": "pv-e",
@@ -271,21 +271,21 @@
   "new": null,
   "msrp": "100,100,000원",
   "cash": {
-   "rate": "8%",
-   "amt": "−8,010,000원",
+   "rate": "10%",
+   "amt": "−10,010,000원",
    "zero": null,
    "none": null
   },
   "fin": {
    "rate": "MBF 4%",
-   "amt": "−12,020,000원",
+   "amt": "−14,014,000원",
    "zero": "무이자 24개월",
    "none": null
   },
-  "price": "92,090,000원",
+  "price": "90,090,000원",
   "consult": false,
-  "cash_price": 92090000,
-  "fin_price": 88080000
+  "cash_price": 90090000,
+  "fin_price": 86086000
  },
  {
   "seg": "pv-e",
@@ -871,21 +871,21 @@
   "new": null,
   "msrp": "77,000,000원",
   "cash": {
-   "rate": "7%",
-   "amt": "−5,390,000원",
+   "rate": "11%",
+   "amt": "−8,470,000원",
    "zero": null,
    "none": null
   },
   "fin": {
    "rate": "MBF 1%",
-   "amt": "−6,160,000원",
+   "amt": "−9,240,000원",
    "zero": null,
    "none": null
   },
-  "price": "71,610,000원",
+  "price": "68,530,000원",
   "consult": false,
-  "cash_price": 71610000,
-  "fin_price": 70840000
+  "cash_price": 68530000,
+  "fin_price": 67760000
  },
  {
   "seg": "pv-glc",
@@ -895,21 +895,21 @@
   "new": null,
   "msrp": "82,500,000원",
   "cash": {
-   "rate": "7%",
-   "amt": "−5,780,000원",
+   "rate": "11%",
+   "amt": "−9,075,000원",
    "zero": null,
    "none": null
   },
   "fin": {
    "rate": "MBF 1%",
-   "amt": "−6,600,000원",
+   "amt": "−9,900,000원",
    "zero": null,
    "none": null
   },
-  "price": "76,720,000원",
+  "price": "73,425,000원",
   "consult": false,
-  "cash_price": 76720000,
-  "fin_price": 75900000
+  "cash_price": 73425000,
+  "fin_price": 72600000
  },
  {
   "seg": "pv-glc",
@@ -919,21 +919,21 @@
   "new": null,
   "msrp": "95,500,000원",
   "cash": {
-   "rate": "7%",
-   "amt": "−6,690,000원",
+   "rate": "11%",
+   "amt": "−10,505,000원",
    "zero": null,
    "none": null
   },
   "fin": {
    "rate": "MBF 1%",
-   "amt": "−7,640,000원",
+   "amt": "−11,460,000원",
    "zero": null,
    "none": null
   },
-  "price": "88,810,000원",
+  "price": "84,995,000원",
   "consult": false,
-  "cash_price": 88810000,
-  "fin_price": 87860000
+  "cash_price": 84995000,
+  "fin_price": 84040000
  },
  {
   "seg": "pv-glc",
@@ -943,21 +943,21 @@
   "new": null,
   "msrp": "86,600,000원",
   "cash": {
-   "rate": "7%",
-   "amt": "−6,070,000원",
+   "rate": "11%",
+   "amt": "−9,526,000원",
    "zero": null,
    "none": null
   },
   "fin": {
    "rate": "MBF 1%",
-   "amt": "−6,930,000원",
+   "amt": "−10,392,000원",
    "zero": "무이자 24개월",
    "none": null
   },
-  "price": "80,530,000원",
+  "price": "77,074,000원",
   "consult": false,
-  "cash_price": 80530000,
-  "fin_price": 79670000
+  "cash_price": 77074000,
+  "fin_price": 76208000
  },
  {
   "seg": "pv-glc",
@@ -967,21 +967,21 @@
   "new": null,
   "msrp": "97,900,000원",
   "cash": {
-   "rate": "7%",
-   "amt": "−6,860,000원",
+   "rate": "11%",
+   "amt": "−10,769,000원",
    "zero": null,
    "none": null
   },
   "fin": {
    "rate": "MBF 1%",
-   "amt": "−7,840,000원",
+   "amt": "−11,748,000원",
    "zero": "무이자 24개월",
    "none": null
   },
-  "price": "91,040,000원",
+  "price": "87,131,000원",
   "consult": false,
-  "cash_price": 91040000,
-  "fin_price": 90060000
+  "cash_price": 87131000,
+  "fin_price": 86152000
  },
  {
   "seg": "pv-glc",
@@ -991,21 +991,21 @@
   "new": null,
   "msrp": "96,900,000원",
   "cash": {
-   "rate": "7%",
-   "amt": "−6,790,000원",
+   "rate": "11%",
+   "amt": "−10,659,000원",
    "zero": null,
    "none": null
   },
   "fin": {
    "rate": "MBF 1%",
-   "amt": "−7,760,000원",
+   "amt": "−11,628,000원",
    "zero": "무이자 24개월",
    "none": null
   },
-  "price": "90,110,000원",
+  "price": "86,241,000원",
   "consult": false,
-  "cash_price": 90110000,
-  "fin_price": 89140000
+  "cash_price": 86241000,
+  "fin_price": 85272000
  },
  {
   "seg": "pv-gle",
@@ -1064,20 +1064,20 @@
   "msrp": "129,000,000원",
   "cash": {
    "rate": "12%",
-   "amt": "−15,490,000원",
+   "amt": "−15,480,000원",
    "zero": null,
    "none": null
   },
   "fin": {
-   "rate": "MBF 4%",
-   "amt": "−20,650,000원",
+   "rate": "MBF 5%",
+   "amt": "−21,930,000원",
    "zero": "무이자 24/36개월",
    "none": null
   },
-  "price": "113,510,000원",
+  "price": "113,520,000원",
   "consult": false,
-  "cash_price": 113510000,
-  "fin_price": 108350000
+  "cash_price": 113520000,
+  "fin_price": 107070000
  },
  {
   "seg": "pv-gle",
@@ -1088,20 +1088,20 @@
   "msrp": "139,000,000원",
   "cash": {
    "rate": "12%",
-   "amt": "−16,690,000원",
+   "amt": "−16,680,000원",
    "zero": null,
    "none": null
   },
   "fin": {
-   "rate": "MBF 4%",
-   "amt": "−22,250,000원",
+   "rate": "MBF 5%",
+   "amt": "−23,630,000원",
    "zero": "무이자 24/36개월",
    "none": null
   },
-  "price": "122,310,000원",
+  "price": "122,320,000원",
   "consult": false,
-  "cash_price": 122310000,
-  "fin_price": 116750000
+  "cash_price": 122320000,
+  "fin_price": 115370000
  },
  {
   "seg": "pv-gle",
@@ -2142,20 +2142,20 @@
   "msrp": "106,000,000원",
   "cash": {
    "rate": "10%",
-   "amt": "−10,610,000원",
+   "amt": "−10,600,000원",
    "zero": null,
    "none": null
   },
   "fin": {
-   "rate": null,
-   "amt": null,
+   "rate": "MBF 1%",
+   "amt": "−11,660,000원",
    "zero": "무이자 24/36개월",
    "none": null
   },
-  "price": "95,390,000원",
+  "price": "95,400,000원",
   "consult": false,
-  "cash_price": 95390000,
-  "fin_price": null
+  "cash_price": 95400000,
+  "fin_price": 94340000
  },
  {
   "seg": "pv-eq",
@@ -2171,15 +2171,15 @@
    "none": null
   },
   "fin": {
-   "rate": null,
-   "amt": null,
+   "rate": "MBF 1%",
+   "amt": "−15,510,000원",
    "zero": "무이자 24/36개월",
    "none": null
   },
   "price": "126,900,000원",
   "consult": false,
   "cash_price": 126900000,
-  "fin_price": null
+  "fin_price": 125490000
  },
  {
   "seg": "pv-eq",
@@ -2190,20 +2190,20 @@
   "msrp": "166,000,000원",
   "cash": {
    "rate": "10%",
-   "amt": "−16,610,000원",
+   "amt": "−16,600,000원",
    "zero": null,
    "none": null
   },
   "fin": {
-   "rate": null,
-   "amt": null,
+   "rate": "MBF 1%",
+   "amt": "−18,260,000원",
    "zero": null,
    "none": "—"
   },
-  "price": "149,390,000원",
+  "price": "149,400,000원",
   "consult": false,
-  "cash_price": 149390000,
-  "fin_price": null
+  "cash_price": 149400000,
+  "fin_price": 147740000
  },
  {
   "seg": "pv-eq",
@@ -2219,15 +2219,15 @@
    "none": null
   },
   "fin": {
-   "rate": null,
-   "amt": null,
+   "rate": "MBF 1%",
+   "amt": "−21,120,000원",
    "zero": "무이자 24/36개월",
    "none": null
   },
   "price": "172,800,000원",
   "consult": false,
   "cash_price": 172800000,
-  "fin_price": null
+  "fin_price": 170880000
  },
  {
   "seg": "pv-eq",
