@@ -206,7 +206,8 @@
       });
       optEl.innerHTML = ohtml;
       if (optNote) {
-        optNote.innerHTML = "금액은 위 <b>트림·가격</b>과 같은 기준(HS효성더클래스 통합옵션표 2026.11.16)입니다. " +
+        optNote.innerHTML = "금액은 위 <b>트림·가격</b>과 같은 기준(HS효성더클래스 통합옵션표 2026.11.16)이고, " +
+          "신형 GLE·GLE Coupé·GLS의 사양은 메르세데스-벤츠 코리아 MY27 제품 정보·옵션리스트(2026.11.25 확인) 기준입니다. " +
           "실제 출고 사양과 조건은 계약 시점 기준으로 다시 확인해 드립니다.";
       }
     }
@@ -322,6 +323,13 @@
     pointsEl.innerHTML = (model.points || []).map(function (p) {
       return "<li><span>" + esc(p) + "</span></li>";
     }).join("");
+  }
+
+  /* 최신 사양 안내 (예: MY27 871 핸즈 프리 액세스) */
+  var noticeEl = $("#m-notice");
+  if (noticeEl && model.notice) {
+    setText("#m-notice-text", model.notice);
+    noticeEl.hidden = false;
   }
 
   /* 관련 차종 — 같은 분류에서 가격이 가까운 순 */
