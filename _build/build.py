@@ -283,24 +283,6 @@ PROMO_NOTE = '''        <div class="pv-foot">
 
 promo_body = f'''<main class="promo">
 
-  <div class="pbar">
-    <div class="wrap pbar-head">
-      <div>
-        <p class="pbar-kicker">2026년 12월 · 부가세 포함 · 원</p>
-        <h1 class="pbar-title">12월 프로모션</h1>
-      </div>
-      <a class="pbar-call" href="tel:{PHONE}">임정빈 차장 {PHONE}</a>
-    </div>
-    <div class="pbar-tabs">
-      <div class="wrap">
-        <div class="tabs promo-tabs" id="promo-tabs" role="tablist" aria-label="차종 그룹 선택">
-{tabs}
-        </div>
-      </div>
-    </div>
-    <p class="pbar-note wrap">공식 할인은 전국 동일합니다. 원하는 외장·시트 색상 확보와 배정, 금융 조건 설계는 담당자에게 확인하세요.</p>
-  </div>
-
   <section class="promo-hero" aria-labelledby="promo-hero-title">
     <div class="wrap promo-hero-inner">
       <p class="promo-hero-kicker">DECEMBER ONLY · 12월 한정</p>
@@ -318,6 +300,24 @@ promo_body = f'''<main class="promo">
       </div>
     </div>
   </section>
+
+  <div class="pbar">
+    <div class="wrap pbar-head">
+      <div>
+        <p class="pbar-kicker">2026년 12월 · 부가세 포함 · 원</p>
+        <h1 class="pbar-title">12월 프로모션</h1>
+      </div>
+      <a class="pbar-call" href="tel:{PHONE}">임정빈 차장 {PHONE}</a>
+    </div>
+    <div class="pbar-tabs">
+      <div class="wrap">
+        <div class="tabs promo-tabs" id="promo-tabs" role="tablist" aria-label="차종 그룹 선택">
+{tabs}
+        </div>
+      </div>
+    </div>
+    <p class="pbar-note wrap">공식 할인은 전국 동일합니다. 원하는 외장·시트 색상 확보와 배정, 금융 조건 설계는 담당자에게 확인하세요.</p>
+  </div>
 
   <div class="wrap promo-body">
 {sections}    <div class="pv-foot-wrap">
