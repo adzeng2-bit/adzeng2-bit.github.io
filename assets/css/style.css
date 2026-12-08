@@ -1524,6 +1524,33 @@ body[data-trim="plus"] .cmp td[data-col="plus"]{
 .promo-body .pv-seg{margin-top:26px}
 .promo-body .pv-seg:first-of-type{margin-top:16px}
 
+/* ---------- 프로모션 상단 하이라이트: 12월 주요 대기업 임직원 특별할인 ---------- */
+.promo-hero{
+  background:radial-gradient(90% 170% at 88% -25%,rgba(199,174,138,.22),rgba(199,174,138,0) 62%),var(--navy);
+  color:#F3F0EA;
+}
+.promo-hero-inner{padding-block:clamp(26px,3.8vw,38px) clamp(26px,3.8vw,36px)}
+.promo-hero-kicker{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--brass-2)}
+.promo-hero-kicker::before{content:"";width:22px;height:1px;background:currentColor;opacity:.85}
+.promo-hero-title{margin-top:12px;color:#F6F3EC;letter-spacing:-.04em}
+.promo-hero-title-main{display:block;font-weight:600;font-size:clamp(19px,2.9vw,26px);line-height:1.32}
+.promo-hero-title-amount{display:block;margin-top:1px;font-family:var(--serif);font-weight:400;font-size:clamp(46px,7.4vw,72px);line-height:1.04;letter-spacing:0;color:var(--brass-2)}
+.promo-hero-pct{font-size:.58em;margin-left:.03em;vertical-align:.14em}
+.promo-hero-text{margin-top:13px;max-width:52em;font-size:12.5px;line-height:1.9;color:rgba(243,240,234,.76)}
+.promo-hero-text b{color:#F8F5EF;font-weight:600}
+.promo-hero-foot{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:18px}
+.promo-hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+.promo-hero-actions .btn{height:46px;padding:0 18px;font-size:13px}
+.promo-hero-link{font-size:11.5px;letter-spacing:.01em;color:var(--brass-2);border-bottom:1px solid rgba(199,174,138,.5);padding-bottom:1px;transition:color .25s var(--ease),border-color .25s var(--ease)}
+.promo-hero-link:hover{color:#F6F3EC;border-bottom-color:rgba(243,240,234,.6)}
+@media (max-width:600px){
+  .promo-hero-inner{padding-block:24px 26px}
+  .promo-hero-title-amount{font-size:clamp(44px,12vw,60px)}
+  .promo-hero-foot{gap:14px}
+  .promo-hero-actions{width:100%}
+  .promo-hero-actions .btn{flex:1 1 auto;justify-content:center;padding:0 12px}
+}
+
 /* 표 하단 각주 2줄 */
 .pv-foot-wrap{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
 .pv-foot p{font-size:11px;line-height:1.75;color:var(--muted-2);letter-spacing:-.01em}

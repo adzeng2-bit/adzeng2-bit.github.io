@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def rd(p): return open(os.path.join(ROOT, p), encoding='utf-8').read()
 def wr(p, s): open(os.path.join(ROOT, p), 'w', encoding='utf-8').write(s)
 
-CSSV = '20261122a'
+CSSV = '20261208a'
 NAVER_BOOKING = 'https://m.booking.naver.com/booking/13/bizes/1471458/items/7088175'
 
 NAV = [
@@ -277,7 +277,7 @@ PROMO_NOTE = '''        <div class="pv-foot">
           <p><b>7.</b> <b>V-Class 사전계약</b> — MY27 V 300 d 4MATIC EXCLUSIVE를 사전계약하시면 계약금 납부 순서로 <b>선착순 50대</b>에 보증연장(<b>+1년/3만km</b>)을 드립니다. 타사 미니밴(알파드·시에나·LM·카니발) 보유 고객은 <b>+2%</b>, 사전계약 고객은 <b>+3%</b>가 추가로 적용됩니다.</p>
           <p><b>4.</b> <b>GLC electric 우선 배정</b> — 12월 31일까지 MY26·MY27 GLC SUV·Coupé(내연기관) 또는 MY27 GLB electric을 계약하시면 2027년 MY27 GLC electric을 우선 배정해 드립니다. 물량과 순서는 계약 시점 기준으로 확인해 드립니다. 기존 차량을 트레이드인(운용리스는 양수)하고 신차를 MBM 상품으로 출고하시면 기존 차량의 중도 해지 위약금(Early Termination Fee)이 면제됩니다 — 기존 차량을 1년 이상 보유한 경우에 적용됩니다.</p>
           <p><b>5.</b> <b>The New S-Class 50만원 주유 바우처</b> — 12월 31일까지 S-Class(마이바흐 포함)를 다시 구매하시거나 MY27 New S-Class를 새로 구매하시면 <b>50만원 상당 주유 바우처</b>를 드립니다. 차량 등록원부·보험가입사실증명 등 증빙이 필요하고, 지급은 익월 중순입니다.</p>
-          <p><b>8.</b> <b>주요 대기업 임직원 특별할인</b> — 12월 7일~31일(한정 물량으로 조기 종료될 수 있습니다) 주요 대기업 계열사 임직원·대표자를 대상으로, E-Class·GLC(전기차 제외·Coupé 포함)·MY26 GLE(Pre-FL·Coupé 포함) 출고 시 <b>최대 +7% 특별할인</b>이 적용됩니다. 리테일 프로모션과 중복 적용되며, 재직 중인 계열사가 대상에 해당하는지는 상담할 때 바로 확인해 드립니다.</p>
+          <p id="promo-fn-8"><b>8.</b> <b>주요 대기업 임직원 특별할인</b> — 12월 7일~31일(한정 물량으로 조기 종료될 수 있습니다) 주요 대기업 계열사 임직원·대표자를 대상으로, E-Class·GLC(전기차 제외·Coupé 포함)·MY26 GLE(Pre-FL·Coupé 포함) 출고 시 <b>최대 +7% 특별할인</b>이 적용됩니다. 리테일 프로모션과 중복 적용되며, 재직 중인 계열사가 대상에 해당하는지는 상담할 때 바로 확인해 드립니다.</p>
         </div>
 '''
 
@@ -300,6 +300,24 @@ promo_body = f'''<main class="promo">
     </div>
     <p class="pbar-note wrap">공식 할인은 전국 동일합니다. 원하는 외장·시트 색상 확보와 배정, 금융 조건 설계는 담당자에게 확인하세요.</p>
   </div>
+
+  <section class="promo-hero" aria-labelledby="promo-hero-title">
+    <div class="wrap promo-hero-inner">
+      <p class="promo-hero-kicker">DECEMBER ONLY · 12월 한정</p>
+      <h2 class="promo-hero-title" id="promo-hero-title">
+        <span class="promo-hero-title-main">주요 대기업 임직원 특별할인</span>
+        <span class="promo-hero-title-amount">최대 +7<span class="promo-hero-pct">%</span></span>
+      </h2>
+      <p class="promo-hero-text">12월 7일~31일(한정 물량으로 조기 종료될 수 있습니다) 주요 대기업 계열사 임직원·대표자 대상, <b>E-Class · GLC(전기차 제외·Coupé 포함) · MY26 GLE(Pre-FL·Coupé 포함)</b> 출고 시 리테일 프로모션과 중복하여 <b>최대 +7%</b> 특별할인이 적용됩니다. 재직 계열사 해당 여부는 상담 시 바로 확인해 드립니다.</p>
+      <div class="promo-hero-foot">
+        <div class="promo-hero-actions">
+          <a class="btn btn--light" href="tel:{PHONE}">전화 상담 {PHONE}</a>
+          <a class="btn btn--outline-light" href="sms:01087921080" data-sms-default>문자로 문의</a>
+        </div>
+        <a class="promo-hero-link" href="#promo-fn-8">적용 조건 자세히 보기</a>
+      </div>
+    </div>
+  </section>
 
   <div class="wrap promo-body">
 {sections}    <div class="pv-foot-wrap">
