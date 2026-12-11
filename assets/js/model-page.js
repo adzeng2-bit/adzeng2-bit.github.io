@@ -110,7 +110,7 @@
 
   var trimNote = $("#m-trim-note");
   if (trimNote) {
-    trimNote.innerHTML = "가격은 <b>HS효성더클래스 통합옵션표(2026.11.16)</b> 기준 금액입니다. " +
+    trimNote.innerHTML = "가격은 <b>HS효성더클래스 통합옵션표·메르세데스-벤츠 코리아 가격표</b> 기준 금액입니다. " +
       "옵션·색상·구매 방법에 따라 실제 조건이 달라지며, 최종 가격은 계약 시점 기준으로 다시 확인해 드립니다.";
   }
 
@@ -207,7 +207,7 @@
       optEl.innerHTML = ohtml;
       if (optNote) {
         var my27 = (model.id === "gls-new" || model.id === "gle-new" || model.id === "gle-coupe-new");
-        optNote.innerHTML = "금액은 위 <b>트림·가격</b>과 같은 기준(HS효성더클래스 통합옵션표 2026.11.16)입니다. " +
+        optNote.innerHTML = "금액은 위 <b>트림·가격</b>과 같은 기준입니다. " +
           (my27 ? "사양은 메르세데스-벤츠 코리아 MY27 제품 정보·옵션리스트(2026.11.25 확인) 기준으로 정리했습니다. " : "") +
           "실제 출고 사양과 조건은 계약 시점 기준으로 다시 확인해 드립니다.";
       }
