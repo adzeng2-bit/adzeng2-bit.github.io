@@ -22,7 +22,7 @@
 
   /* ---------------- state ---------------- */
   var S = {
-    trimId: null, cls: 'all', q: '',
+    trimId: null, my: 'all', cls: 'all', q: '',
     pay: 'cash', cashOn: true, mbfOn: false,
     chips: [], extraManual: 0,
     creditOn: false, creditMan: 0,
@@ -327,7 +327,7 @@
   var el = {};
 
   function cacheEls() {
-    ['clsChips', 'q', 'trimList', 'pickBody', 'selCard', 'selMeta', 'selName', 'selPrice', 'selBadge',
+    ['myChips', 'clsChips', 'q', 'trimList', 'pickBody', 'selCard', 'selMeta', 'selName', 'selPrice', 'selBadge',
       'selHint', 'changeBtn', 'paySeg', 'cashDesc', 'cashAmt', 'cashSw', 'mbfTag', 'mbfDesc', 'mbfAmt',
       'mbfSw', 'extraPctTxt', 'extraWonTxt', 'extraChips', 'extraRange', 'extraAmt', 'taxDesc', 'taxAmt',
       'creditRow', 'creditDesc', 'creditWrap', 'creditInput', 'creditSw',
@@ -525,15 +525,36 @@
     input.style.setProperty('--fill', p + '%');
   }
 
-  /* ------- class chips ------- */
+  /* ------- my & class chips ------- */
   function renderChips() {
-    var counts = {};
-    DATA.forEach(function (e) { counts[e.cls] = (counts[e.cls] || 0) + 1; });
-    var html = ['<button type="button" data-cls="all" class="' + (S.cls === 'all' ? 'on' : '') + '">전체<b>' + DATA.length + '</b></button>'];
+    var myCounts = { '27': 0, '26': 0, '25': 0 };
+    var clsCounts = {};
+    DATA.forEach(function (e) {
+      if (myCounts[e.my] !== undefined) myCounts[e.my]++;
+      if (S.my === 'all' || e.my === S.my) {
+        clsCounts[e.cls] = (clsCounts[e.cls] || 0) + 1;
+      }
+    });
+
+    // 1) 연식 칩 (27년식 · 26년식 · 전체)
+    var myHtml = [
+      '<button type="button" data-my="all" class="' + (S.my === 'all' ? 'on' : '') + '">전체 연식<b>' + DATA.length + '</b></button>',
+      '<button type="button" data-my="27" class="' + (S.my === '27' ? 'on' : '') + '">27년식 (신형)<b>' + (myCounts['27'] || 0) + '</b></button>',
+      '<button type="button" data-my="26" class="' + (S.my === '26' ? 'on' : '') + '">26년식<b>' + (myCounts['26'] || 0) + '</b></button>'
+    ];
+    if (myCounts['25']) {
+      myHtml.push('<button type="button" data-my="25" class="' + (S.my === '25' ? 'on' : '') + '">25년식<b>' + myCounts['25'] + '</b></button>');
+    }
+    if (el.myChips) el.myChips.innerHTML = myHtml.join('');
+
+    // 2) 차종 칩 (선택된 연식 내 차종 건수)
+    var totalCls = 0;
+    Object.keys(clsCounts).forEach(function (k) { totalCls += clsCounts[k]; });
+    var html = ['<button type="button" data-cls="all" class="' + (S.cls === 'all' ? 'on' : '') + '">전체 차종<b>' + totalCls + '</b></button>'];
     CLASS_ORDER.forEach(function (c) {
-      if (!counts[c]) return;
+      if (!clsCounts[c]) return;
       html.push('<button type="button" data-cls="' + c + '" class="' + (S.cls === c ? 'on' : '') + '">' +
-        CLS[c].replace('Mercedes-', '') + '<b>' + counts[c] + '</b></button>');
+        CLS[c].replace('Mercedes-', '') + '<b>' + clsCounts[c] + '</b></button>');
     });
     el.clsChips.innerHTML = html.join('');
   }
@@ -542,6 +563,7 @@
   function renderList() {
     var q = S.q.trim().toLowerCase();
     var rows = DATA.filter(function (e) {
+      if (S.my !== 'all' && e.my !== S.my) return false;
       if (!q && S.cls !== 'all' && e.cls !== S.cls) return false;
       if (!q) return true;
       var hay = (e.name + ' ' + CLS[e.cls] + ' my' + e.my + ' ' + e.fuel).toLowerCase();
@@ -1007,6 +1029,22 @@
 
   /* ------- events ------- */
   function bind() {
+    if (el.myChips) {
+      el.myChips.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-my]');
+        if (!b) return;
+        S.my = b.getAttribute('data-my');
+        if (S.cls !== 'all') {
+          var hasCls = DATA.some(function (e) {
+            return (S.my === 'all' || e.my === S.my) && e.cls === S.cls;
+          });
+          if (!hasCls) S.cls = 'all';
+        }
+        renderChips();
+        renderList();
+      });
+    }
+
     el.clsChips.addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-cls]');
       if (!b) return;
