@@ -575,7 +575,7 @@
           var c26 = /S 350/.test(n) ? '204/205' : '804/805';
           return [
             basic('가죽 시트, 블랙'),
-            { id: 'paid', label: c26 + ' 유료 시트 (+73만)', name: c26 + ' 유료 시트', cost: 730000, codes: c26.split('/') }
+            { id: 'paid', label: c26 + ' 유료 시트 (+73만)', name: c26 + ' 유료 시트', cost: 730000, codes: c26.split('/').concat(['214', '215', '824', '825', '804', '805', '204', '205']) }
           ];
         }
         var isNappa823 = /S 450 4MATIC Long AMG Line|S 500 4MATIC Long/.test(n);
@@ -583,7 +583,7 @@
         var b27 = isNappa823 ? '823 블랙 나파 가죽' : (/S 580/.test(n) ? '523 블랙 익스클루시브 나파' : '213 블랙 가죽');
         return [
           basic(b27, /S 580/.test(n) ? 'S 580 27MY 옵션가 원문에 유료 시트가 없어 S-Class 공통 73만을 적용했습니다.' : ''),
-          { id: 'paid', label: c27 + ' 유료 시트 브라운·베이지 (+73만)', name: c27 + ' 유료 시트 (브라운/베이지)', cost: 730000, codes: c27.split('/') }
+          { id: 'paid', label: c27 + ' 유료 시트 브라운·베이지 (+73만)', name: c27 + ' 유료 시트 (브라운/베이지)', cost: 730000, codes: c27.split('/').concat(['214', '215', '824', '825', '804', '805', '204', '205']) }
         ];
       case 's-class-long-amg':
         return [basic('나파 가죽, 블랙', 'AMG S 63 옵션가 원문에 유료 시트가 없습니다(885·993 컬러가 무료 옵션).')];
