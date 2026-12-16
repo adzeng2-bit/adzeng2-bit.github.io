@@ -408,6 +408,7 @@
     L.push((nm ? nm + '님, ' : '') + familyPrefix(t) + t.name + ' (MY' + t.my + ') 견적 안내드립니다.');
     L.push('');
     L.push('· 차량가격 ' + won(t.rrp) + '원');
+    if (S.seatCost > 0) L.push('· 옵션 시트 ' + ((S.custSeat || '').trim() || '유료 시트') + ' +' + won(Math.round(S.seatCost)) + '원');
     optionRows().forEach(function (o) {
       L.push('· 옵션 ' + (o.n || '추가 옵션') + ' +' + won(Math.round(o.a || 0)) + '원');
     });
