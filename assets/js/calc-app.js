@@ -95,7 +95,7 @@
     opts: [],
     region: '경기', bondRate: 8, bondAuto: true, bondDisc: 13, etc: 80000, regInclude: true,
     downPct: 20, months: 36, balloonPct: 30, rate: 5.5, resid: 45,
-    rateMbf: 5.58, rateKb: 6.95, rateManual: false, showRate: true,
+    rateMbf: 5.58, rateKb: 6.95, showRate: true,
     kbKm: 20000, kbResidMode: 'normal', kbResidPct: null, kbResidManual: false, kbPrepayPct: 0,
     kbLeaseFee: 0, kbUserTitle: false,
     mbfKm: 20000, mbfPkg: 'B', mbfResidPct: null, mbfResidManual: false
@@ -218,7 +218,6 @@
       var okTerm = fi.terms.indexOf(months) >= 0;
       var okDown = down >= fi.down;
       if (okTerm && okDown) {
-        if (s.rateManual) return '무이자 조건 충족(' + cond + ') · 금리를 수동으로 조정 중';
         return '무이자 0.00% 자동 적용 (' + cond + ')';
       }
       if (!okTerm) return cond + ' 선택 시 무이자 0.00% · 지금 ' + months + '개월';
@@ -790,8 +789,8 @@
       'mbfName', 'kbName', 'mbfMonthly', 'mbfRateChip', 'mbfTermChip', 'mbfCar', 'mbfL2', 'mbfL2v', 'mbfL3', 'mbfL3v',
       'mbfL4', 'mbfL4v', 'mbfL5', 'mbfL5v', 'mbfBurden', 'mbfWin', 'kbMonthly', 'kbRateChip', 'kbTermChip',
       'kbCar', 'kbL2', 'kbL2v', 'kbL3', 'kbL3v', 'kbL4', 'kbL4v', 'kbL5', 'kbL5v', 'kbBurden', 'kbWin',
-      'cmpDiff', 'cmpNote', 'kbTermsNote', 'mbfRateBlock', 'mbfRateLabel', 'mbfRateRange', 'rateTxt', 'rateSrc',
-      'rateAutoBtn', 'freeBtn', 'kbRateBlock', 'kbRateTxt', 'kbRateSrc',
+      'cmpDiff', 'cmpNote', 'kbTermsNote', 'mbfRateBlock', 'mbfRateLabel', 'rateTxt', 'rateSrc',
+      'rateFixedTag', 'freeBtn', 'kbRateBlock', 'kbRateTxt', 'kbRateSrc',
       'balloonBlock', 'balloonRange', 'balloonTxt', 'balloonAmt',
       'mbfLeaseBlock', 'mbfKmChips', 'mbfPkgChips', 'mbfResidTxt', 'mbfResidRange', 'mbfResidNote',
       'kbLeaseBlock', 'kbKmChips', 'kbResidInfo', 'kbResidModeChips', 'kbResidInput', 'kbPrepayInput',
@@ -1507,15 +1506,12 @@
       el.kbTermsNote.className = 'kmsg';
     }
 
-    // MBF rate block
+    // MBF rate block — 인피니트 정해진 금리 고정(수동 조정 불가)
     var mr = Math.round((S.rateMbf || 0) * 100) / 100;
     el.rateTxt.textContent = '연 ' + mr.toFixed(2) + '%';
-    el.mbfRateRange.value = String(S.rateMbf); setFill(el.mbfRateRange);
-    el.rateAutoBtn.textContent = S.rateManual ? '수동' : '자동';
-    el.rateAutoBtn.classList.toggle('manual', !!S.rateManual);
     el.rateSrc.textContent = pay === 'inst' ? rateNoteFor(t, S) :
-      (pay === 'op' ? '12월 MBF 금리표 자동(60개월·선수금 30% 기준 + 기간·보증금 보정) · 슬라이더로 조정' :
-        '12월 MBF 금리표 자동 + 기간·선수금 보정 · 슬라이더로 조정');
+      (pay === 'op' ? '12월 MBF 금리표 고정(60개월·선수금 30% 기준 + 기간·보증금 보정)' :
+        '12월 MBF 금리표 고정(60개월·선수금 30% 기준 + 기간·선수금 보정)');
     if (el.freeBtn) {
       if (pay === 'inst') {
         var finfo = freeInterestFor(t);
@@ -1619,7 +1615,7 @@
       } else if (t.mbf) {
         el.mbfTag.textContent = 'MBF';
         el.mbfDesc.textContent = /무이자/.test(t.mbf.label)
-          ? t.mbf.label + (rateShown() ? ' · 금리 0%로 보려면 금리 슬라이더를 0%로' : '')
+          ? t.mbf.label + (rateShown() ? ' · 무이자 조건(24개월·선수금 65~75%)을 채우면 0%' : '')
           : t.mbf.label + ' · 금액 미공지';
         el.mbfAmt.textContent = '—';
         el.mbfAmt.className = 'amt num off';
@@ -1789,7 +1785,7 @@
   /* ------- selection ------- */
   function syncMbfRate() {
     var t = trimById(S.trimId);
-    if (!t || S.rateManual) return;
+    if (!t) return;
     S.rateMbf = mbfRateFor(t, S);
     save('rateMbf', S.rateMbf);
   }
@@ -1842,8 +1838,6 @@
     save('cashOn', S.cashOn);
     save('mbfOn', S.mbfOn);
 
-    S.rateManual = false;
-    save('rateManual', false);
     S.bondAuto = true;   /* 트림이 바뀌면 공채 매입률을 새 차종 기준으로 다시 판정 */
     save('bondAuto', true);
     syncMbfRate();
@@ -2086,8 +2080,6 @@
         if (fi.terms.indexOf(S.months) < 0) S.months = fi.terms[0];
         save('down', S.downPct);
         save('months', S.months);
-        S.rateManual = false;
-        save('rateManual', false);
         syncMbfRate();
         render();
         toast('선수금 ' + S.downPct + '% · ' + S.months + '개월로 맞췄습니다');
@@ -2103,20 +2095,7 @@
       syncMbfRate();
       render();
     });
-    el.mbfRateRange.addEventListener('input', function () {
-      S.rateMbf = Math.round((parseFloat(el.mbfRateRange.value) || 0) * 100) / 100;
-      S.rateManual = true;
-      save('rateMbf', S.rateMbf);
-      save('rateManual', true);
-      render();
-    });
-    el.rateAutoBtn.addEventListener('click', function () {
-      S.rateManual = false;
-      save('rateManual', false);
-      syncMbfRate();
-      render();
-      toast('12월 금리표로 다시 맞췄습니다');
-    });
+    /* MBF 금리는 인피니트 정해진 값으로 고정 — 수동 조정 UI 없음 */
 
     /* ---- 재고 구분 · 1달 경과 전시차 ---- */
     if (el.stockGrid) el.stockGrid.addEventListener('click', function (ev) {
@@ -2876,7 +2855,6 @@
     S.rate = load('rate', 5.5);
     S.rateMbf = load('rateMbf', 5.58);
     S.rateKb = load('rateKb', KB_RATE);
-    S.rateManual = load('rateManual', false);
     S.showRate = load('showRate', true) !== false;
     S.resid = load('resid', 45);
     S.kbKm = Number(load('kbKm', 20000)); if (KB_KM.indexOf(S.kbKm) < 0) S.kbKm = 20000;
@@ -2947,7 +2925,7 @@
       renderSeatChips();
       render();
     }
-    [el.extraRange, el.downRange, el.mbfRateRange, el.balloonRange, el.mbfResidRange].forEach(setFill);
+    [el.extraRange, el.downRange, el.balloonRange, el.mbfResidRange].forEach(setFill);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

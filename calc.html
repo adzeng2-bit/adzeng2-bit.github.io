@@ -233,8 +233,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .cmp-diff{margin:11px 0 0;font-size:12px;line-height:1.4;color:var(--dim);padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
 .cmp-diff b{color:var(--gold);font-weight:700}
 .cmp-note{margin:7px 0 0;font-size:9.5px;color:var(--dim-2);line-height:1.4}
-.rate-auto{margin-left:5px;font-family:inherit;font-size:8.5px;font-weight:700;letter-spacing:.03em;color:var(--gold);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:999px;padding:1px 6px;vertical-align:1px}
-.rate-auto.manual{color:var(--dim);background:none;border-color:var(--line-2)}
+.rate-fixed{margin-left:5px;font-family:inherit;font-size:8.5px;font-weight:700;letter-spacing:.03em;color:var(--gold);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:999px;padding:1px 6px;vertical-align:1px}
 .free-jump{margin:6px 0 0;font-family:inherit;font-size:10.5px;font-weight:700;letter-spacing:.01em;color:var(--gold);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:8px;padding:5px 10px}
 .free-jump:active{opacity:.7}
 
@@ -718,10 +717,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
         <div class="cond-head"><i class="cond-dot"></i><b>MBF 조건</b><span class="cond-tag">MBF 견적에만 적용</span></div>
         <div class="block rate-only" id="mbfRateBlock">
           <div class="block-head">
-            <p class="rl" id="mbfRateLabel">MBF 금리 <button class="rate-auto" id="rateAutoBtn" type="button">자동</button></p>
+            <p class="rl" id="mbfRateLabel">MBF 금리 <span class="rate-fixed" id="rateFixedTag">고정</span></p>
             <span class="num" id="rateTxt">연 5.58%</span>
           </div>
-          <input type="range" id="mbfRateRange" min="0" max="12" step="0.01" value="5.58" aria-label="MBF 금리">
           <p class="rs" id="rateSrc">12월 MBF 금리표 기준</p>
           <button class="free-jump" id="freeBtn" type="button" hidden>선수금 65%로 맞추기</button>
         </div>
@@ -792,7 +790,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <li><b>등록비</b> — 취득세는 <b>차량가 ÷ 1.1</b>(VAT 제외)의 7%로 잡습니다. 공채는 지역 매입률(경기 8%·서울 12% 등)을 곱해 5,000원 단위 절사, 그 공채를 13%에 되팔 때의 손실이 <b>공채 할인 매도</b>입니다. 기본 부대비용 8만원.</li>
       <li><b>고객 견적서</b> — 고객명·외장·시트를 넣으면 하단 <b>견적서</b> 버튼에서 A4 견적서로 바로 나오고, 이미지 저장이나 텍스트 복사로 보낼 수 있습니다.</li>
       <li><b>MBF 운용리스 잔가</b> — 12월 인피니트 잔가표(트림별 24·36·48·60개월 × 연 1·2·3만km)를 그대로 자동 적용합니다. 차종마다 다르고(60개월·2만km 기준 E 200 43% · GLC 300 40% · S 450 42% · G 450 d 41% · V 300 d 45% · EQE 350+ SUV 35% · AMG G 63 42%), 잔가표가 없는 일부 25MY·단종 트림은 같은 플랫폼 최근 연식 값으로 추정합니다. 슬라이더로 직접 고치면 그 값이 우선합니다.</li>
-      <li class="rate-only"><b>MBF 금리</b> — 트림별 12월 금리표(60개월·선수금 30% 기준)가 자동으로 들어갑니다. 기간·선수금을 바꾸면 금리도 따라 움직이고, 무이자 조건을 채우면 0%로 내려갑니다. 슬라이더로 직접 고칠 수도 있습니다.</li>
+      <li class="rate-only"><b>MBF 금리</b> — 트림별 12월 금리표(60개월·선수금 30% 기준)가 그대로 들어갑니다. 기간·선수금을 바꾸면 금리도 따라 움직이고, 무이자 조건을 채우면 0%로 내려갑니다. 금리는 조정할 수 없습니다(인피니트 정해진 금리 고정).</li>
       <li class="rate-only"><b>KB캐피탈</b> — 12월 견적표(ver 26.12.04) 운영기준 IRR 6.20% · 운용리스 제휴수수료 0.55% · 할부·금융리스 0.44%+0.15%. 운용리스는 차종별 잔가표(일반/고잔가·주행거리)를 자동 적용하고 고객 금리(TR)를 산출합니다. KB로 진행하면 <b>MBF 금융할인은 빠지고 현금·추가 할인만</b> 적용됩니다.</li>
       <li class="rate-only"><b>취급수수료(CP) 1%</b>는 별도. 무이자·안심보장할부(MB-Sure)는 선수금 65~75% 조건이 붙고, 27MY S·마이바흐 S는 S클래스 재구매(K2K)일 때 24개월 0%가 별도로 있습니다.</li>
     </ul>
@@ -848,8 +846,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="assets/js/calc-data.js?v=20261216i"></script>
-<script src="assets/js/kb-data.js?v=20261216i"></script>
-<script src="assets/js/calc-app.js?v=20261216i"></script>
+<script src="assets/js/calc-data.js?v=20261216j"></script>
+<script src="assets/js/kb-data.js?v=20261216j"></script>
+<script src="assets/js/calc-app.js?v=20261216j"></script>
 </body>
 </html>
