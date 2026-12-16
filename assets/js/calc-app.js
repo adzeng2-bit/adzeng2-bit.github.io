@@ -85,16 +85,78 @@
     }
     return pts[pts.length - 1][1];
   }
+  /* 12월 MBF 특별할부 0% 무이자 조건표 (12월 MBF 조건표 p.4·p.10)
+     terms = 0%가 되는 기간(개월), down = 필요한 선수금(%). */
+  var FREE_RULES = [
+    /* 24개월 · 선수금 75% */
+    { re: /^E 200 (EXCLUSIVE|AMG LINE)/i, my: ['26', '27'], terms: [24], down: 75 },
+    { re: /^E 300 4MATIC (EXCLUSIVE|AMG LINE)/i, my: ['27'], terms: [24], down: 75 },
+    /* 24개월 · 선수금 65% — 26MY */
+    { re: /^E 300 4MATIC (EXCLUSIVE|AMG LINE)/i, my: ['26'], terms: [24], down: 65 },
+    { re: /^S 450 4MATIC(?!.*LONG)/i, my: ['26'], terms: [24], down: 65 },
+    { re: /^GLC 300 4MATIC/i, my: ['26'], terms: [24], down: 65 },
+    { re: /^GLE 350 4MATIC/i, my: ['26'], terms: [24], down: 65 },
+    { re: /^GLE 450 4MATIC COUP/i, my: ['26'], terms: [24], down: 65 },
+    { re: /^GLE 450 d 4MATIC COUP/i, my: ['26'], terms: [24], down: 65 },
+    { re: /^GLS 450 4MATIC/i, my: ['26'], terms: [24], down: 65 },
+    { re: /^GLS 580 4MATIC/i, my: ['26'], terms: [24], down: 65 },
+    { re: /^MAYBACH GLS 600/i, my: ['26'], terms: [24], down: 65 },
+    /* 24개월 · 선수금 65% — 27MY */
+    { re: /^GLC 300 4MATIC COUP/i, my: ['27'], terms: [24], down: 65 },
+    { re: /^V 300 d 4MATIC/i, my: ['27'], terms: [24], down: 65 },
+    /* AMG 특별할부 24·36·48개월 · 선수금 65% */
+    { re: /^(MERCEDES-)?AMG GLB 35/i, my: ['26'], terms: [24, 36, 48], down: 65 },
+    { re: /^(MERCEDES-)?AMG E 53/i, my: ['26'], terms: [24, 36, 48], down: 65 },
+    { re: /^(MERCEDES-)?AMG S 63/i, my: ['26'], terms: [24, 36, 48], down: 65 },
+    { re: /^(MERCEDES-)?AMG GLE 53/i, my: ['26'], terms: [24, 36, 48], down: 65 },
+    { re: /^(MERCEDES-)?AMG GLS 63/i, my: ['26'], terms: [24, 36, 48], down: 65 },
+    { re: /^(MERCEDES-)?AMG G 63/i, my: ['26', '27'], terms: [24, 36, 48], down: 65 }
+  ];
+  /* 이 트림의 0% 무이자 조건 { terms, down } — 없으면 null */
+  function freeInterestFor(t) {
+    if (!t) return null;
+    var my = String(t.my || ''), nm = String(t.name || ''), k, r;
+    for (k = 0; k < FREE_RULES.length; k++) {
+      r = FREE_RULES[k];
+      if (r.my.indexOf(my) < 0) continue;
+      if (r.re.test(nm)) return { terms: r.terms, down: r.down, my: my };
+    }
+    return null;
+  }
+  /* 27MY S·마이바흐 S — S클래스 재구매(K2K) 시 24개월 0% 별도 */
+  function k2kFree(t) {
+    return !!t && t.my === '27' && (t.cls === 'S' || /^Maybach S /.test(t.name));
+  }
+  function freeDownWord(fi) {
+    var w = fi.terms.join('·') + '개월 · 선수금 ' + fi.down + '% 이상';
+    return w;
+  }
   function mbfRateFor(t, s) {
+    var fi = freeInterestFor(t);
+    if (fi && fi.terms.indexOf(s.months) >= 0 && (s.downPct || 0) >= fi.down) return 0;
     var base = (t && typeof t.r === 'number') ? t.r : STANDARD_RATE;
     var adj = (TERM_ADJ[String(s.months)] || 0) + downAdj(s.downPct || 0);
     return Math.max(0, round2(base + adj));
   }
-  function rateNoteFor(t) {
+  function rateNoteFor(t, s) {
     if (!t) return '차종을 선택하면 12월 금리표가 들어갑니다';
+    s = s || S;
+    var months = s.months, down = s.downPct || 0;
+    var fi = freeInterestFor(t);
+    if (fi) {
+      var cond = freeDownWord(fi);
+      var okTerm = fi.terms.indexOf(months) >= 0;
+      var okDown = down >= fi.down;
+      if (okTerm && okDown) {
+        if (s.rateManual) return '무이자 조건 충족(' + cond + ') · 금리를 수동으로 조정 중';
+        return '무이자 0.00% 자동 적용 (' + cond + ')';
+      }
+      if (!okTerm) return cond + ' 선택 시 무이자 0.00% · 지금 ' + months + '개월';
+      return cond + ' 선택 시 무이자 0.00% · 지금 선수금 ' + down + '%';
+    }
     var base = typeof t.r === 'number' ? t.r : STANDARD_RATE;
     var note = '12월 금리표 ' + base.toFixed(2) + '% (60개월·선수금 30%) + 기간·선수금 보정';
-    if (t.mbf && /무이자/.test(t.mbf.label)) note += ' · 무이자 캠페인 있음(선납 65~75%) → 금리를 0%로 내려 비교';
+    if (k2kFree(t)) note += ' · S 재구매(K2K)면 24개월 0% 별도';
     return note;
   }
   function annuity(P, i, n) {
@@ -306,7 +368,7 @@
       if (S.pay === 'inst') {
         var kb = calcKb(t, S);
         L.push('· 할부 ' + S.months + '개월 / 선수금 ' + S.downPct + '% (' + won(c.down) + '원) 기준');
-        L.push('· [MBF] 연 ' + (Math.round(c.rate * 100) / 100) + '% → 월 약 ' + won(Math.round(c.monthly / 1000) * 1000) + '원 / 총 납입 ' + won(c.payTotal) + '원');
+        L.push('· [MBF] ' + (c.rate === 0 ? '무이자 0%' : '연 ' + (Math.round(c.rate * 100) / 100) + '%') + ' → 월 약 ' + won(Math.round(c.monthly / 1000) * 1000) + '원 / 총 납입 ' + won(c.payTotal) + '원');
         L.push('· [KB캐피탈] 연 ' + (Math.round(kb.rate * 100) / 100) + '% → 월 약 ' + won(Math.round(kb.monthly / 1000) * 1000) + '원 / 총 납입 ' + won(kb.payTotal) + '원');
       } else {
         L.push('· ' + PAY_LABEL[S.pay] + ' ' + S.months + '개월 / 보증금 ' + S.downPct + '% (' + won(c.down) + '원) / 잔존가치 ' + S.resid + '% (' + won(c.residual) + '원) / 연 ' + S.rate + '% 기준');
@@ -342,7 +404,8 @@
       'instBlock', 'leaseBlock', 'mbfMonthly', 'mbfRateChip', 'mbfTermChip', 'mbfCar', 'mbfDown',
       'mbfPay', 'mbfCost', 'mbfCp', 'mbfBurden', 'mbfWin', 'kbMonthly', 'kbRateChip', 'kbTermChip',
       'kbCar', 'kbDown', 'kbPay', 'kbCost', 'kbCp', 'kbBurden', 'kbWin', 'cmpDiff', 'cmpNote',
-      'mbfRateRange', 'kbRateRange', 'kbRateTxt', 'rateAutoBtn', 'rateSrc', 'rateLeaseTxt', 'cardMbf', 'cardKb'
+      'mbfRateRange', 'kbRateRange', 'kbRateTxt', 'rateAutoBtn', 'rateSrc', 'rateLeaseTxt', 'cardMbf', 'cardKb',
+      'freeBtn'
     ].forEach(function (id) { el[id] = $(id); });
   }
 
@@ -827,9 +890,15 @@
       el.kbRateRange.value = String(S.rateKb); setFill(el.kbRateRange);
       el.rateTxt.textContent = '연 ' + mr.toFixed(2) + '%';
       el.kbRateTxt.textContent = '연 ' + kr.toFixed(2) + '%';
-      el.rateSrc.textContent = rateNoteFor(t);
+      el.rateSrc.textContent = rateNoteFor(t, S);
       el.rateAutoBtn.textContent = S.rateManual ? '수동' : '자동';
       el.rateAutoBtn.classList.toggle('manual', !!S.rateManual);
+      if (el.freeBtn) {
+        var finfo = freeInterestFor(t);
+        var needJump = finfo && (S.downPct || 0) < finfo.down;
+        el.freeBtn.hidden = !needJump;
+        if (needJump) el.freeBtn.textContent = '선수금 ' + finfo.down + '%로 맞추기';
+      }
       el.cardMbf.classList.toggle('on', true);
 
       if (c && kb) {
@@ -1178,6 +1247,22 @@
       syncMbfRate();
       render();
     });
+    if (el.freeBtn) {
+      el.freeBtn.addEventListener('click', function () {
+        var t = trimById(S.trimId);
+        var fi = freeInterestFor(t);
+        if (!fi) return;
+        S.downPct = fi.down;
+        if (fi.terms.indexOf(S.months) < 0) S.months = fi.terms[0];
+        save('down', S.downPct);
+        save('months', S.months);
+        S.rateManual = false;
+        save('rateManual', false);
+        syncMbfRate();
+        render();
+        toast('선수금 ' + S.downPct + '% · ' + S.months + '개월로 맞췄습니다');
+      });
+    }
     el.monthSeg.addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-m]');
       if (!b) return;
@@ -1440,7 +1525,7 @@
     var fin = [];
     if (S.pay === 'inst') {
       var kb = calcKb(t, S);
-      fin.push({ k: 'MBF 할부', t: S.months + '개월 · 선수금 ' + S.downPct + '%(' + won(c.down) + '원) · 연 ' + (Math.round(c.rate * 100) / 100).toFixed(2) + '% → 월 ' + won(Math.round(c.monthly)) + '원' });
+      fin.push({ k: 'MBF 할부', t: S.months + '개월 · 선수금 ' + S.downPct + '%(' + won(c.down) + '원) · ' + (c.rate === 0 ? '무이자 0.00%' : '연 ' + (Math.round(c.rate * 100) / 100).toFixed(2) + '%') + ' → 월 ' + won(Math.round(c.monthly)) + '원' });
       fin.push({ k: 'KB캐피탈', t: S.months + '개월 · 선수금 ' + S.downPct + '% · 연 ' + (Math.round(kb.rate * 100) / 100).toFixed(2) + '% → 월 ' + won(Math.round(kb.monthly)) + '원' });
       fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(c.payTotal)) + '원 / KB ' + won(Math.round(kb.payTotal)) + '원 (취급수수료 1% 별도 · 심사 결과에 따라 달라짐)' });
     } else if (S.pay !== 'cash') {
@@ -1798,5 +1883,5 @@
   else boot();
 
   // test hook
-  window.__QC = { calc: calc, calcKb: calcKb, quoteText: quoteText, quoteModel: quoteModel, docHTML: docHTML, docText: docText, drawDoc: drawDoc, state: S, govEligible: govEligible, chipsFor: chipsFor, annuity: annuity, mbfRateFor: mbfRateFor, data: DATA };
+  window.__QC = { calc: calc, calcKb: calcKb, quoteText: quoteText, quoteModel: quoteModel, docHTML: docHTML, docText: docText, drawDoc: drawDoc, state: S, govEligible: govEligible, chipsFor: chipsFor, annuity: annuity, mbfRateFor: mbfRateFor, freeInterestFor: freeInterestFor, rateNoteFor: rateNoteFor, data: DATA };
 })();
