@@ -576,11 +576,18 @@
     if (vLo !== null && vHi !== null && hi !== lo) return vLo + (vHi - vLo) * (months - lo) / (hi - lo);
     return vHi !== null ? vHi : vLo;
   }
+  /* 차종·기간·주행거리별 인피니트 MBF 최대잔가율(상한) — 잔가표 실측값, 없으면 기본값. 소수 첫째 자리 반올림 */
+  function mbfMaxResidPct(t, months, km) {
+    var v = rvPctForTrim(t, months, km);
+    if (typeof v !== 'number' || !isFinite(v)) v = defaultMbfResidPct(months, km);
+    return Math.round(v * 10) / 10;
+  }
   function mbfResidFor(s, t) {
-    if (s.mbfResidManual && typeof s.mbfResidPct === 'number') return s.mbfResidPct;
+    var maxRp = mbfMaxResidPct(t, s.months, s.mbfKm);
+    if (s.mbfResidManual && typeof s.mbfResidPct === 'number') return Math.min(s.mbfResidPct, maxRp);
     var v = rvPctForTrim(t, s.months, s.mbfKm);
-    if (typeof v === 'number' && isFinite(v)) return Math.round(v * 10) / 10;
-    return defaultMbfResidPct(s.months, s.mbfKm);
+    if (typeof v === 'number' && isFinite(v)) return Math.min(Math.round(v * 10) / 10, maxRp);
+    return Math.min(defaultMbfResidPct(s.months, s.mbfKm), maxRp);
   }
   function calcMbfFin(t, s, kind) {
     var parts = carParts(t, s);
@@ -1538,10 +1545,18 @@
         el.mbfPkgChips.innerHTML = ['A', 'B', 'C'].map(function (k) {
           return '<button type="button" data-mbfpkg="' + k + '" class="' + (S.mbfPkg === k ? 'on' : '') + '">' + k + ' (CP ' + MBF_PKG[k] + '%)</button>';
         }).join('');
+        var maxRp = mbfMaxResidPct(t, S.months, S.mbfKm);
+        if (S.mbfResidManual && typeof S.mbfResidPct === 'number' && S.mbfResidPct > maxRp) {
+          S.mbfResidPct = maxRp; save('mbfResidPct', S.mbfResidPct);
+        } else if (S.mbfResidManual && typeof S.mbfResidPct === 'number' && S.mbfResidPct < 20) {
+          S.mbfResidPct = 20; save('mbfResidPct', S.mbfResidPct);
+        }
         var rp = mbfResidFor(S, t);
         el.mbfResidTxt.textContent = rp + '%';
+        el.mbfResidRange.min = '20';
+        el.mbfResidRange.max = String(maxRp);
         el.mbfResidRange.value = String(rp); setFill(el.mbfResidRange);
-        el.mbfResidNote.textContent = '할인 전 차량가 기준 · ' + (S.mbfKm / 10000) + '만km · 패키지 ' + S.mbfPkg + ' (CP ' + MBF_PKG[S.mbfPkg] + '%) · 잔가는 ' +
+        el.mbfResidNote.textContent = '최대 ' + maxRp + '% · 할인 전 차량가 기준 · ' + (S.mbfKm / 10000) + '만km · 패키지 ' + S.mbfPkg + ' (CP ' + MBF_PKG[S.mbfPkg] + '%) · 잔가는 ' +
           (t && t.rv ? '12월 인피니트 MBF 운용리스 잔가표 자동 적용' + (t.rvfb ? ' (동일 플랫폼 트림 기준 추정)' : '') + ' · 협상 조건에 따라 조정 가능' : '기본값 · 협상 조건에 따라 조정하세요');
       }
       if (kb && kb.ok) {
@@ -2141,7 +2156,10 @@
       render();
     });
     if (el.mbfResidRange) el.mbfResidRange.addEventListener('input', function () {
-      S.mbfResidPct = parseFloat(el.mbfResidRange.value) || 0;
+      var t = trimById(S.trimId);
+      var maxRp = mbfMaxResidPct(t, S.months, S.mbfKm);
+      var v = parseFloat(el.mbfResidRange.value) || 0;
+      S.mbfResidPct = Math.min(v, maxRp);
       S.mbfResidManual = true;
       save('mbfResidPct', S.mbfResidPct);
       save('mbfResidManual', true);
