@@ -539,8 +539,47 @@
     var adj = km <= 10000 ? 5 : km >= 30000 ? -5 : 0;
     return Math.max(20, Math.min(75, base + adj));
   }
-  function mbfResidFor(s) {
+  /* 인피니트 MBF 운용리스 잔가표 — 트림별 24/36/48/60개월 × 1·2·3만km 실측 잔가율 */
+  var RV_TERMS = [24, 36, 48, 60];
+  function rvPctForTrim(t, months, km) {
+    var rv = t && t.rv;
+    if (!rv) return null;
+    var terms = RV_TERMS.filter(function (x) { return rv[String(x)]; });
+    if (!terms.length) return null;
+    var i, use = null, lo = null, hi = null;
+    for (i = 0; i < terms.length; i++) {
+      if (terms[i] === months) { use = terms[i]; break; }
+      if (terms[i] < months) lo = terms[i];
+      if (terms[i] > months && hi === null) hi = terms[i];
+    }
+    function valAt(term) {
+      var row = rv[String(term)];
+      if (!row) return null;
+      var k = km / 1000, exact = row[String(k)], j;
+      if (typeof exact === 'number') return exact;
+      var kms = Object.keys(row).map(Number).sort(function (a, b) { return a - b; });
+      if (!kms.length) return null;
+      if (k < kms[0]) return row[String(kms[0])];
+      if (k > kms[kms.length - 1]) return row[String(kms[kms.length - 1])];
+      for (j = 0; j < kms.length - 1; j++) {
+        if (k > kms[j] && k < kms[j + 1]) {
+          var y0 = row[String(kms[j])], y1 = row[String(kms[j + 1])];
+          if (typeof y0 !== 'number' || typeof y1 !== 'number') return null;
+          return y0 + (y1 - y0) * (k - kms[j]) / (kms[j + 1] - kms[j]);
+        }
+      }
+      return null;
+    }
+    if (use !== null) return valAt(use);
+    var vHi = hi !== null ? valAt(hi) : null;
+    var vLo = lo !== null ? valAt(lo) : null;
+    if (vLo !== null && vHi !== null && hi !== lo) return vLo + (vHi - vLo) * (months - lo) / (hi - lo);
+    return vHi !== null ? vHi : vLo;
+  }
+  function mbfResidFor(s, t) {
     if (s.mbfResidManual && typeof s.mbfResidPct === 'number') return s.mbfResidPct;
+    var v = rvPctForTrim(t, s.months, s.mbfKm);
+    if (typeof v === 'number' && isFinite(v)) return Math.round(v * 10) / 10;
     return defaultMbfResidPct(s.months, s.mbfKm);
   }
   function calcMbfFin(t, s, kind) {
@@ -568,7 +607,7 @@
       if (s.creditOn) tax = Math.max(0, tax - Math.min(Math.round((s.creditMan || 0) * 10000), tax));
       var etc = Math.max(0, Math.round(s.etc || 0));
       var L = car + tax + etc;
-      var residPct = mbfResidFor(s);
+      var residPct = mbfResidFor(s, t);
       residual = Math.round(car * residPct / 100);
       var pkgPct = MBF_PKG[s.mbfPkg] || 3;
       cp = Math.round(L * pkgPct / 100);
@@ -1499,10 +1538,11 @@
         el.mbfPkgChips.innerHTML = ['A', 'B', 'C'].map(function (k) {
           return '<button type="button" data-mbfpkg="' + k + '" class="' + (S.mbfPkg === k ? 'on' : '') + '">' + k + ' (CP ' + MBF_PKG[k] + '%)</button>';
         }).join('');
-        var rp = mbfResidFor(S);
+        var rp = mbfResidFor(S, t);
         el.mbfResidTxt.textContent = rp + '%';
         el.mbfResidRange.value = String(rp); setFill(el.mbfResidRange);
-        el.mbfResidNote.textContent = '할인 전 차량가 기준 · ' + (S.mbfKm / 10000) + '만km · 패키지 ' + S.mbfPkg + ' (CP ' + MBF_PKG[S.mbfPkg] + '%) · 잔가는 협상 조건에 따라 조정하세요.';
+        el.mbfResidNote.textContent = '할인 전 차량가 기준 · ' + (S.mbfKm / 10000) + '만km · 패키지 ' + S.mbfPkg + ' (CP ' + MBF_PKG[S.mbfPkg] + '%) · 잔가는 ' +
+          (t && t.rv ? '12월 인피니트 MBF 운용리스 잔가표 자동 적용' + (t.rvfb ? ' (동일 플랫폼 트림 기준 추정)' : '') + ' · 협상 조건에 따라 조정 가능' : '기본값 · 협상 조건에 따라 조정하세요');
       }
       if (kb && kb.ok) {
         el.kbLeaseMsg.textContent = (rsF ? '적용IRR ' + kb.irr.toFixed(2) + '% · ' : '') + '리스피 ' + kb.leaseFeePct.toFixed(1) + '% (' + won(kb.feeParts.dealer) + '원) · 에이전트 ' +
