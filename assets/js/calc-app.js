@@ -1296,7 +1296,7 @@
   }
 
   function renderFinance(t) {
-    var pay = S.pay, isCash = pay === 'cash';
+    var pay = S.pay, isCash = pay === 'cash', rsF = rateShown();
     el.finCashNote.hidden = !isCash;
     el.finBody.hidden = isCash;
     if (isCash) return;
@@ -1405,7 +1405,7 @@
         el.kbTermsNote.hidden = false;
         el.kbTermsNote.textContent = 'KB 원본: ' + e.name + ' [' + e.code + '] · 잔가군 ' + e.group + (e.fallback ? ' (대체)' : '') +
           ' · 취득원가 ' + won(kb.A) + '원 · 초기비용(보증+선납) ' + won(kb.down + kb.prepay) + '원 · 월 리스료 ' + won(kb.monthly) +
-          '원 · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' + (e.note ? ' · ' + e.note : '');
+          '원' + (rsF ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '') + (e.note ? ' · ' + e.note : '');
         el.kbTermsNote.className = 'kmsg';
       } else {
         el.kbTermsNote.hidden = false;
@@ -1415,8 +1415,8 @@
     } else if (t) {
       el.kbTermsNote.hidden = false;
       el.kbTermsNote.textContent = pay === 'defer'
-        ? 'KB 견적표 유예리스 시트 기준 · 유예 IRR 6.20% · 제휴 0.44%+0.15% · 에이전트 137,092원' + (kb && kb.ok ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '')
-        : 'KB 견적표 할부금융리스 시트 기준 · IRR 6.20% · 제휴 0.44%+0.15%' + (pay === 'fl' ? ' · 인지세 포함' : '') + (kb && kb.ok ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '');
+        ? 'KB 견적표 유예리스 시트 기준' + (rsF ? ' · 유예 IRR 6.20% · 제휴 0.44%+0.15%' : ' · 취득세·등록비 별도') + ' · 에이전트 137,092원' + (rsF && kb && kb.ok ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '')
+        : 'KB 견적표 할부금융리스 시트 기준' + (rsF ? ' · IRR 6.20% · 제휴 0.44%+0.15%' : ' · 취득세·등록비 별도') + (pay === 'fl' ? ' · 인지세 포함' : '') + (rsF && kb && kb.ok ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '');
       el.kbTermsNote.className = 'kmsg';
     }
 
@@ -1464,7 +1464,7 @@
         el.mbfResidNote.textContent = '할인 전 차량가 기준 · ' + (S.mbfKm / 10000) + '만km · 패키지 ' + S.mbfPkg + ' (CP ' + MBF_PKG[S.mbfPkg] + '%) · 잔가는 협상 조건에 따라 조정하세요.';
       }
       if (kb && kb.ok) {
-        el.kbLeaseMsg.textContent = '적용IRR ' + kb.irr.toFixed(2) + '% · 리스피 ' + kb.leaseFeePct.toFixed(1) + '% (' + won(kb.feeParts.dealer) + '원) · 에이전트 ' +
+        el.kbLeaseMsg.textContent = (rsF ? '적용IRR ' + kb.irr.toFixed(2) + '% · ' : '') + '리스피 ' + kb.leaseFeePct.toFixed(1) + '% (' + won(kb.feeParts.dealer) + '원) · 에이전트 ' +
           won(kb.feeParts.agent) + '원 · 판매처 ' + won(kb.feeParts.seller) + '원 · 최대 리스피 ' + kb.cmMaxPct.toFixed(2) + '%';
         el.kbLeaseMsg.className = 'kmsg';
       } else if (kb) {
