@@ -12,13 +12,66 @@
   var PAY_LABEL = { cash: '현금', inst: '할부', op: '운용리스', fl: '금융리스' };
   var TAX_RATE = 0.07;
   var SHOP = { site: 'HS효성더클래스 분당정자 전시장', team: '영업2팀', hall: '분당정자 전시장', rep: '임정빈 차장' };
-  /* 지방 공채 매입률(%) — 경기 8 · 서울 12는 확인본, 나머지는 확인 후 수정 */
-  var REGIONS = [
-    { n: '경기', r: 8 }, { n: '서울', r: 12 }, { n: '인천', r: 10 }, { n: '부산', r: 12 },
-    { n: '대구', r: 11.5 }, { n: '광주', r: 9 }, { n: '대전', r: 9 }, { n: '울산', r: 9 },
-    { n: '세종', r: 8 }, { n: '강원', r: 6 }, { n: '충북', r: 6 }, { n: '충남', r: 7 },
-    { n: '전북', r: 6 }, { n: '전남', r: 6 }, { n: '경북', r: 6 }, { n: '경남', r: 6 }, { n: '제주', r: 6 }
+  /* ---------------- 지방 공채(지역개발채권) 매입률 · 2026년 비사업용 승용 신규등록 기준 ----------------
+     · 부산·경남·제주: 비사업용 매입 면제 → 0원
+     · 전기차: 배기량 기준 지역은 매입 대상 아님 → 0원, 서울만 12% 적용 후 250만원 감면(초과분만)
+     · 인천·대구: 2,000cc 이상 일반형(세단)만 5%, 2,000cc 미만·SUV·하이브리드·다인승은 면제
+     · 경기: 1,600cc 초과 8% / 2,000cc 초과 12% (강원·울산·세종·충북은 1,600cc 이상 8%)
+     · 충남·전북·대전·광주·전남: 2,000cc 이하 4% / 초과 5%, 경북 4% / 8%
+     · 서울: 1,600cc 미만 면제 · 7인승 이상 정액 39만원 · SUV 5% · 2,000cc 이상 세단 20% · 그 외 12% */
+  var BOND_REGIONS = [
+    { n: '경기', k: 'tier', lo: 8, hi: 12, from: 1601 },
+    { n: '서울', k: 'seoul' },
+    { n: '인천', k: 'strict' },
+    { n: '대구', k: 'strict' },
+    { n: '부산', k: 'free' },
+    { n: '대전', k: 'tier2', lo: 4, hi: 5 },
+    { n: '광주', k: 'tier2', lo: 4, hi: 5 },
+    { n: '울산', k: 'tier', lo: 8, hi: 12, from: 1600 },
+    { n: '세종', k: 'tier', lo: 8, hi: 12, from: 1600 },
+    { n: '강원', k: 'tier', lo: 8, hi: 12, from: 1600 },
+    { n: '충북', k: 'tier', lo: 8, hi: 12, from: 1600 },
+    { n: '충남', k: 'tier2', lo: 4, hi: 5 },
+    { n: '전북', k: 'tier2', lo: 4, hi: 5 },
+    { n: '전남', k: 'tier2', lo: 4, hi: 5 },
+    { n: '경북', k: 'tier2', lo: 4, hi: 8 },
+    { n: '제주', k: 'free' },
+    { n: '경남', k: 'free' }
   ];
+
+  /* 지역 + 트림(전기·SUV·세단·배기량·인승)으로 공채 매입률을 판정한다 */
+  function bondRuleFor(region, t) {
+    var g = null, k;
+    for (k = 0; k < BOND_REGIONS.length; k++) if (BOND_REGIONS[k].n === region) g = BOND_REGIONS[k];
+    if (!g) g = BOND_REGIONS[0];
+    var cc = (t && t.cc) || 0;
+    var ev = !!(t && t.fuel === '전기');
+    var suv = !!(t && t.body === 'SUV');
+    var seats = (t && t.seats) || 5;
+    if (g.k === 'free') return { rate: 0, exempt: true, note: g.n + ' · 비사업용 신규등록 공채 매입 면제 — 0원' };
+    if (ev) {
+      if (g.n === '서울') return { rate: 12, credit: 2500000, note: '서울 · 전기차 12% 적용 후 250만원 감면(초과분만)' };
+      return { rate: 0, exempt: true, note: g.n + ' · 전기차는 배기량 기준 공채 대상 아님 — 0원' };
+    }
+    if (g.k === 'seoul') {
+      if (seats >= 7) return { rate: 0, fixed: 390000, note: '서울 · ' + seats + '인승 정액 39만원' };
+      if (suv) return { rate: 5, note: '서울 · SUV(다목적형) 5%' };
+      if (cc >= 2000) return { rate: 20, note: '서울 · 2,000cc 이상 세단 20%' };
+      if (cc < 1600) return { rate: 0, exempt: true, note: '서울 · 1,600cc 미만 면제 — 0원' };
+      return { rate: 12, note: '서울 · 중형 12%' };
+    }
+    if (g.k === 'strict') {
+      if (cc >= 2000 && !suv && seats < 7) return { rate: 5, note: g.n + ' · 2,000cc 이상 일반형(세단) 5%' };
+      return { rate: 0, exempt: true, note: g.n + ' · 2,000cc 미만·SUV·다인승 면제 — 0원' };
+    }
+    if (g.k === 'tier2') {
+      if (cc > 2000) return { rate: g.hi, note: g.n + ' · 2,000cc 초과 ' + g.hi + '%' };
+      return { rate: g.lo, note: g.n + ' · 2,000cc 이하 ' + g.lo + '% (' + (cc || '—') + 'cc)' };
+    }
+    if (cc > 2000) return { rate: g.hi, note: g.n + ' · 2,000cc 초과 ' + g.hi + '% (' + cc + 'cc)' };
+    if (cc >= g.from) return { rate: g.lo, note: g.n + ' · ' + (g.from === 1600 ? '1,600cc 이상' : '1,600cc 초과') + '~2,000cc ' + g.lo + '% (' + cc + 'cc)' };
+    return { rate: 0, exempt: true, note: g.n + ' · 1,600cc 이하 면제 — 0원 (' + (cc || '—') + 'cc)' };
+  }
 
   /* ---------------- state ---------------- */
   var S = {
@@ -27,7 +80,7 @@
     chips: [], extraManual: 0,
     creditOn: false, creditMan: 0,
     custName: '', custColor: '', custSeat: '', seatId: '', seatCost: 0, opts: [],
-    region: '경기', bondRate: 8, bondDisc: 13, etc: 80000, regInclude: true,
+    region: '경기', bondRate: 8, bondAuto: true, bondDisc: 13, etc: 80000, regInclude: true,
     downPct: 20, months: 36, rate: 5.5, resid: 45,
     rateMbf: 5.58, rateKb: 6.95, rateManual: false
   };
@@ -204,15 +257,19 @@
     }
     var extraPct = extraPctOf(t, s);
     var extra = Math.round(spec * extraPct / 100);
-    var car = Math.max(0, spec - cash - mbf - extra);
+    /* 계산서 금액(할인 후 최종 차량가)은 만원 단위 — 천원 이하 버림, 이후 취득세·선수금·할부·월납입금이 이 금액 기준 */
+    var car = floorMan(Math.max(0, spec - cash - mbf - extra));
 
     /* 등록비 — 취득세 과세표준은 차량가 ÷ 1.1 (VAT 제외) */
     var base = car / 1.1;
     var taxRaw = floor10(base * TAX_RATE);
     var credit = s.creditOn ? Math.min(Math.round((s.creditMan || 0) * 10000), taxRaw) : 0;
     var tax = Math.max(0, taxRaw - credit);
-    var bondRate = (typeof s.bondRate === 'number' ? s.bondRate : 8);
-    var bond = floor5k(base * bondRate / 100);
+    var rule = bondRuleFor(s.region, t);
+    var bondAuto = s.bondAuto !== false;
+    var bondRate = bondAuto ? rule.rate : (typeof s.bondRate === 'number' ? s.bondRate : rule.rate);
+    var bond = (bondAuto && rule.fixed) ? rule.fixed : floor5k(base * bondRate / 100);
+    if (bondAuto && rule.credit) bond = Math.max(0, bond - rule.credit);
     var bondLoss = Math.round(bond * (s.bondDisc || 0) / 100);
     var etc = Math.max(0, Math.round(s.etc || 0));
     var reg = tax + bondLoss + etc;
@@ -222,7 +279,7 @@
     var out = {
       rrp: t.rrp, opts: opts, spec: spec, cash: cash, mbf: mbf, extra: extra, extraPct: extraPct,
       car: car, base: base, taxRaw: taxRaw, credit: credit, tax: tax,
-      bond: bond, bondRate: bondRate, bondLoss: bondLoss, etc: etc, reg: reg,
+      bond: bond, bondRate: bondRate, bondLoss: bondLoss, etc: etc, reg: reg, bondNote: rule.note, bondAuto: bondAuto,
       total: total, fee: reg,
       discount: discount, discountPct: spec ? discount / spec * 100 : 0,
       down: Math.round(car * s.downPct / 100), principal: 0,
@@ -257,7 +314,7 @@
     var cash = (s.cashOn && t.cash && t.cash.amt) ? t.cash.amt + (optSum(s) && t.cash.p != null ? floor10(optSum(s) * t.cash.p / 100) : 0) : 0;
     var extraPct = extraPctOf(t, s);
     var extra = Math.round(rrp * extraPct / 100);
-    var car = Math.max(0, rrp - cash - extra);
+    var car = floorMan(Math.max(0, rrp - cash - extra));
     var down = Math.round(car * s.downPct / 100);
     var principal = Math.max(0, car - down);
     var i = (s.rateKb || 0) / 1200;
@@ -393,7 +450,7 @@
       'selHint', 'changeBtn', 'paySeg', 'cashDesc', 'cashAmt', 'cashSw', 'mbfTag', 'mbfDesc', 'mbfAmt',
       'mbfSw', 'extraPctTxt', 'extraWonTxt', 'extraChips', 'extraRange', 'extraAmt', 'taxDesc', 'taxAmt',
       'creditRow', 'creditDesc', 'creditWrap', 'creditInput', 'creditSw',
-      'custName', 'custColor', 'custSeat', 'seatPickWrap', 'seatChips', 'seatNote', 'validChip', 'optList', 'optAdd', 'optTxt',
+      'custName', 'custColor', 'custSeat', 'seatPickWrap', 'seatChips', 'seatNote', 'seatAmt', 'selSeat', 'validChip', 'optList', 'optAdd', 'optTxt',
       'regionSel', 'bondRate', 'bondDesc', 'bondAmt', 'discDown', 'discUp', 'discTxt', 'etcInput',
       'regAmt', 'regSw', 'docBtn', 'qsheet', 'docWrap', 'docStatus', 'docSave', 'docCopy',
       'totalNum', 'gauge', 'lgCar', 'lgTax', 'lgFee', 'discSum', 'discSumVal', 'discSumPct',
@@ -409,145 +466,243 @@
     ].forEach(function (id) { el[id] = $(id); });
   }
 
-  /* ---------------- seat options by model ---------------- */
+  /* ---------------- seat options by model ----------------
+     근거: downloads/벤츠옵션표_원본_2026-12-14.xlsx '모델DB' 시트의 트림별 '옵션가 메모'
+     (유료 시트 코드·금액). 원문에 유료 시트가 없는 트림은 기본 시트만 두고 사유를 note에 남긴다. */
+  var SEAT_BASIC_LABEL = function (name) { return '기본 (' + name + ')'; };
+
+  function seatKeyFor(t) {
+    if (!t) return '';
+    var mid = t.mid || '', n = t.name || '';
+    if (mid) return mid;
+    /* mid가 비어 있는 11개 트림은 이름으로 차종을 찾는다 */
+    if (/^A 220/.test(n)) return 'a-class-hatch';
+    if (/^GLA /.test(n)) return 'gla';
+    if (/^GLC 300 4MATIC Coupé/.test(n)) return 'glc-coupe';
+    if (/^GLC /.test(n)) return 'glc';
+    if (/^CLE .*Cabriolet/.test(n)) return 'cle-cabriolet';
+    if (/^CLE /.test(n)) return 'cle-coupe';
+    if (/^E \d/.test(n)) return 'e-class';
+    if (/^S 450 /.test(n)) return 's-class';
+    if (/^AMG G 63/.test(n)) return 'g-class-amg';
+    if (/^AMG S 63/.test(n)) return 's-class-long-amg';
+    if (/^AMG GT /.test(n)) return 'gt-coupe';
+    if (/^Maybach S /.test(n)) return 'maybach-s-class';
+    return '';
+  }
+
   function seatOptionsFor(t) {
     if (!t) return [];
-    var mid = t.mid || '', cls = t.cls || '', my = t.my || '', n = t.name || '';
-    if (mid === 'a-class-hatch' || mid === 'a-class-hatch-amg' || /^A 220/.test(n)) {
-      return [
-        { id: 'std', label: '기본 (아티코 블랙)', name: '아티코 가죽, 블랙', cost: 0 },
-        { id: 'paid', label: '유료 시트 (+21만)', name: '유료 시트', cost: 210000 }
-      ];
+    var key = seatKeyFor(t), n = t.name || '', my = t.my || '';
+    function basic(name, note) {
+      var o = { id: 'std', label: SEAT_BASIC_LABEL(name), name: name, cost: 0 };
+      if (note) o.note = note;
+      return o;
     }
-    if (mid === 'cla-sedan' || mid === 'cla-electric') {
-      var defName = /AMG Line/.test(n) ? '아티코 가죽, 투톤 681A' : '101A ARTICO 가죽, 블랙';
-      return [
-        { id: 'std', label: '기본 (블랙)', name: defName, cost: 0 },
-        { id: '105A', label: '105A 아이보리 베이지/블랙 (+21만)', name: '105A ARTICO 아이보리 베이지/블랙', cost: 210000 },
-        { id: '224A', label: '224A 가죽 브라운/블랙 (+269만)', name: '224A 가죽 브라운/블랙', cost: 2690000 }
-      ];
-    }
-    if (mid === 'gla' || /^GLA /.test(n)) {
-      return [
-        { id: 'std', label: '기본 (아티코 블랙)', name: '아티코 가죽, 블랙', cost: 0 },
-        { id: 'paid', label: '유료 시트 (+21만)', name: '유료 시트', cost: 210000 }
-      ];
-    }
-    if (mid === 'glb' || mid === 'glb-amg') {
-      return [
-        { id: 'std', label: '기본 (블랙)', name: /GLB 35/.test(n) ? '아티코/마이크로컷 블랙' : '아티코 가죽, 블랙', cost: 0 },
-        { id: 'paid', label: '유료 시트 (+21만)', name: '유료 시트', cost: 210000 }
-      ];
-    }
-    if (mid === 'glb-electric') {
-      return [
-        { id: 'blk', label: 'ARTICO 블랙/블랙 (기본)', name: 'ARTICO 가죽, 블랙/블랙', cost: 0 },
-        { id: 'beige', label: 'ARTICO 마키아토 베이지/블랙 (기본)', name: 'ARTICO 가죽, 마키아토 베이지/블랙', cost: 0 },
-        { id: 'brown', label: 'ARTICO 브라운/블랙 (유료·금액 확인)', name: 'ARTICO 가죽, 브라운/블랙', cost: 0, note: '브라운/블랙은 유료 옵션입니다(금액 확인 시 아래 유료 옵션에 입력).' }
-      ];
-    }
-    if (mid === 'eqa') {
-      return [
-        { id: 'std', label: '기본 (블랙)', name: '아티코 가죽, 블랙', cost: 0 },
-        { id: 'paid', label: '유료 시트 (+30만)', name: '유료 시트', cost: 300000 }
-      ];
-    }
-    if (mid === 'eqb') {
-      return [
-        { id: 'std', label: '기본 (블랙/베이지)', name: '아티코 가죽 (기본)', cost: 0 },
-        { id: '158', label: '158 유료 시트 (+30만)', name: '158 유료 시트', cost: 300000 }
-      ];
-    }
-    if (mid === 'c-class') {
-      return [
-        { id: 'std', label: '기본 (아티코 블랙)', name: '아티코 가죽, 블랙', cost: 0 },
-        { id: '204_205', label: '204/205 브라운·베이지 (+31만)', name: '유료 시트 (브라운/베이지)', cost: 310000 },
-        { id: '297', label: '297 유료 시트 (+367만)', name: '297 유료 시트', cost: 3670000 }
-      ];
-    }
-    if (mid === 'glc' || mid === 'glc-coupe' || /GLC 300 4MATIC Coupé AMG Line/.test(n)) {
-      return [
-        { id: 'std', label: '기본 (아티코 블랙)', name: '아티코 인조가죽, 블랙', cost: 0 },
-        { id: 'paid', label: '유료 시트 (브라운/베이지 +31만)', name: '유료 시트 (브라운/베이지)', cost: 310000 }
-      ];
-    }
-    if (mid === 'e-class' || mid === 'e-class-amg' || /^E \d/.test(n)) {
-      return [
-        { id: 'std', label: '기본 (블랙)', name: '기본 시트 (블랙)', cost: 0 },
-        { id: 'paid', label: '유료 시트 (브라운/베이지 등 +42만)', name: '유료 시트', cost: 420000 }
-      ];
-    }
-    if (mid === 'cle-coupe' || mid === 'cle-cabriolet' || /^CLE 200 Cabriolet/.test(n)) {
-      return [
-        { id: 'std', label: '기본 (블랙)', name: '기본 시트 (블랙)', cost: 0 },
-        { id: '201', label: '201 가죽 블랙 (+275만)', name: '201 가죽 블랙', cost: 2750000 },
-        { id: '204_5_7', label: '204/205/207 브라운·베이지·레드 (+305만)', name: '유료 시트 (브라운/베이지/레드)', cost: 3050000 }
-      ];
-    }
-    if (mid === 'eqe') {
-      return [
-        { id: 'std', label: '기본 (가죽 블랙)', name: '가죽, 블랙', cost: 0 },
-        { id: 'paid', label: '209/211/219/221 유료 시트 (+42만)', name: '유료 시트', cost: 420000 }
-      ];
-    }
-    if (mid === 'gle-coupe' || mid === 'gle-coupe-amg') {
-      return [
-        { id: 'std', label: '기본 (블랙)', name: '기본 시트 (블랙)', cost: 0 },
-        { id: 'paid', label: '유료 시트 (+42만)', name: '유료 시트', cost: 420000 }
-      ];
-    }
-    if (mid === 's-class' || mid === 's-class-long' || /^S 450 /.test(n)) {
-      if (my === '26') {
-        var c26 = /S 350/.test(n) ? '204/205' : '804/805';
+    switch (key) {
+      /* ----- A / CLA / GLA / GLB ----- */
+      case 'a-class-hatch':
+      case 'a-class-hatch-amg':
         return [
-          { id: 'std', label: '기본 (블랙)', name: '기본 가죽 시트 (블랙)', cost: 0 },
-          { id: 'paid', label: c26 + ' 유료 시트 (+73만)', name: c26 + ' 유료 시트', cost: 730000 }
+          basic(/AMG/.test(n) ? '아티코/마이크로컷 가죽, 블랙' : '아티코 가죽, 블랙'),
+          { id: 'paid', label: '유료 시트 (+21만)', name: '유료 시트 (가죽 컬러 선택)', cost: 210000, codes: ['유료시트'] }
         ];
+      case 'cla-sedan':
+      case 'cla-electric':
+      case 'cla-coupe-amg':
+        return [
+          basic(/AMG LINE|AMG Line|AMG CLA/.test(n) ? '아티코 가죽, 투톤 681A' : '101A ARTICO 가죽, 블랙',
+            my === '26' ? '26MY CLA 옵션가 원문 미기재 · 27MY CLA와 같은 유료 시트(105A · 224A)를 적용했습니다.' : ''),
+          { id: '105A', label: '105A 아이보리 베이지/블랙 (+21만)', name: '105A ARTICO 가죽, 아이보리 베이지/블랙', cost: 210000, codes: ['105A'] },
+          { id: '224A', label: '224A 가죽 브라운/블랙 (+269만)', name: '224A 가죽, 브라운/블랙', cost: 2690000, codes: ['224A'] }
+        ];
+      case 'gla':
+        return [
+          basic('아티코 가죽, 블랙'),
+          { id: 'paid', label: '유료 시트 (+21만)', name: '유료 시트 (가죽 컬러 선택)', cost: 210000, codes: ['유료시트'] }
+        ];
+      case 'glb':
+      case 'glb-amg':
+        return [
+          basic(/GLB 35/.test(n) ? '아티코/마이크로컷 가죽, 블랙' : '아티코 가죽, 블랙'),
+          { id: 'paid', label: '유료 시트 (+21만)', name: '유료 시트 (가죽 컬러 선택)', cost: 210000, codes: ['유료시트'] }
+        ];
+      case 'glb-electric':
+        return [
+          basic('ARTICO 가죽, 블랙/블랙', 'GLB electric 옵션가 원문에 유료 시트 금액이 없습니다. 브라운/블랙은 유료 옵션이니 금액 확인 후 직접 입력하세요.'),
+          { id: 'beige', label: 'ARTICO 마키아토 베이지/블랙 (기본)', name: 'ARTICO 가죽, 마키아토 베이지/블랙', cost: 0 },
+          { id: 'brown', label: 'ARTICO 브라운/블랙 (유료·금액 확인)', name: 'ARTICO 가죽, 브라운/블랙', cost: 0, note: '브라운/블랙은 유료 옵션입니다(금액 확인 시 아래 유료 옵션에 입력).' }
+        ];
+      /* ----- C / GLC ----- */
+      case 'c-class':
+        return [
+          basic('아티코 가죽, 블랙'),
+          { id: '204_205', label: '204/205 브라운·베이지 (+31만)', name: '204/205 유료 시트 (브라운/베이지)', cost: 310000, codes: ['204', '205'] },
+          { id: '297', label: '297 가죽 (+367만)', name: '297 유료 시트 (가죽)', cost: 3670000, codes: ['297'] }
+        ];
+      case 'glc':
+      case 'glc-coupe':
+        return [
+          basic('아티코 인조가죽, 블랙'),
+          { id: 'paid', label: '유료 시트 브라운/베이지 (+31만)', name: '유료 시트 (브라운/베이지)', cost: 310000, codes: ['유료시트'] }
+        ];
+      case 'glc-amg':
+        return [basic('아티코/마이크로컷 가죽, 블랙', 'AMG GLC 43·53 옵션가 원문에 유료 시트 색상이 없습니다.')];
+      case 'glc-electric':
+        return [basic('ARTICO/가죽, 블랙', 'GLC electric 27MY 옵션가 원문에 유료 시트가 없습니다 — 금액 확인 시 직접 입력하세요.')];
+      /* ----- E / CLE ----- */
+      case 'e-class':
+      case 'e-class-amg':
+        return [
+          basic('가죽 시트, 블랙', my === '26' ? '26MY E-Class 옵션가 원문 미기재 · E-Class 공통 유료 시트 42만을 적용했습니다.' : ''),
+          { id: 'paid', label: '유료 시트 브라운·베이지 등 (+42만)', name: '유료 시트 (브라운/베이지 등)', cost: 420000, codes: ['유료시트'] }
+        ];
+      case 'cle-coupe':
+      case 'cle-cabriolet':
+        return [
+          basic('가죽 시트, 블랙'),
+          { id: '201', label: '201 가죽 블랙 (+275만)', name: '201 유료 시트 (가죽, 블랙)', cost: 2750000, codes: ['201'] },
+          { id: '204_5_7', label: '204/205/207 브라운·베이지·레드 (+305만)', name: '204/205/207 유료 시트 (브라운/베이지/레드)', cost: 3050000, codes: ['204', '205', '207'] }
+        ];
+      case 'cle-coupe-amg':
+      case 'cle-cabriolet-amg':
+        return [basic('가죽 시트, 블랙', 'AMG CLE 53 옵션가 원문에 유료 시트가 없습니다(유료 컬러만 있음).')];
+      /* ----- S / Maybach S ----- */
+      case 's-class':
+      case 's-class-long':
+        if (my === '26') {
+          var c26 = /S 350/.test(n) ? '204/205' : '804/805';
+          return [
+            basic('가죽 시트, 블랙'),
+            { id: 'paid', label: c26 + ' 유료 시트 (+73만)', name: c26 + ' 유료 시트', cost: 730000, codes: c26.split('/') }
+          ];
+        }
+        var isNappa823 = /S 450 4MATIC Long AMG Line|S 500 4MATIC Long/.test(n);
+        var c27 = isNappa823 ? '824/825' : '214/215';
+        var b27 = isNappa823 ? '823 블랙 나파 가죽' : (/S 580/.test(n) ? '523 블랙 익스클루시브 나파' : '213 블랙 가죽');
+        return [
+          basic(b27, /S 580/.test(n) ? 'S 580 27MY 옵션가 원문에 유료 시트가 없어 S-Class 공통 73만을 적용했습니다.' : ''),
+          { id: 'paid', label: c27 + ' 유료 시트 브라운·베이지 (+73만)', name: c27 + ' 유료 시트 (브라운/베이지)', cost: 730000, codes: c27.split('/') }
+        ];
+      case 's-class-long-amg':
+        return [basic('나파 가죽, 블랙', 'AMG S 63 옵션가 원문에 유료 시트가 없습니다(885·993 컬러가 무료 옵션).')];
+      case 'maybach-s-class':
+        if (my === '26') {
+          return [
+            basic('마이바흐 나파 가죽, 블랙'),
+            { id: '224', label: '224 일등석 시트 (+860만)', name: '224 일등석 시트', cost: 8600000, codes: ['224'] }
+          ];
+        }
+        return [basic('마이바흐 나파 가죽, 블랙', 'Maybach S 27MY 옵션가 원문에 유료 시트가 없습니다 — 금액 확인 시 직접 입력하세요.')];
+      /* ----- GLS / Maybach GLS ----- */
+      case 'gls':
+      case 'gls-new':
+      case 'gls-amg':
+        return [
+          basic('가죽/나파, 블랙'),
+          { id: 'paid', label: '유료 시트 비치 브라운·마키아토 베이지 (+73만)', name: '유료 시트 (브라운/베이지)', cost: 730000, codes: ['유료시트'] }
+        ];
+      case 'maybach-gls':
+        var mg = [
+          basic('511 마이바흐 나파, 블랙'),
+          { id: '514', label: '514 유료 내장 (+73만)', name: '514 유료 내장 (브라운/베이지)', cost: 730000, codes: ['514'] },
+          { id: '224', label: '224 일등석 시트 (+768만)', name: '224 일등석 시트', cost: 7680000, codes: ['224'] }
+        ];
+        if (/MANUFAKTUR/.test(n)) mg.push({ id: '519', label: '519 MANUFAKTUR 내장 (+2,763만)', name: '519 MANUFAKTUR 유료 내장', cost: 27630000, codes: ['519'] });
+        return mg;
+      case 'maybach-eqs-suv':
+      case 'maybach-sl':
+        return [basic('마이바흐 나파 가죽, 블랙', '옵션가 원문에 유료 시트가 없습니다.')];
+      /* ----- GLE ----- */
+      case 'gle':
+      case 'gle-new':
+      case 'gle-amg':
+        return [basic('가죽 시트, 블랙', 'GLE는 유료 시트 색상이 없고 3열 시트(847)·나이트 패키지(P55)·트레일러 커플링(550)이 별도 옵션입니다.')];
+      case 'gle-coupe':
+      case 'gle-coupe-amg':
+      case 'gle-coupe-new':
+        return [
+          basic('가죽 시트, 블랙'),
+          { id: 'paid', label: '유료 시트 (+42만)', name: '유료 시트 (가죽 컬러 선택)', cost: 420000, codes: ['유료시트'] }
+        ];
+      /* ----- EQ ----- */
+      case 'eqa':
+        return [
+          basic('아티코 가죽, 블랙'),
+          { id: 'paid', label: '유료 시트 (+30만)', name: '유료 시트 (가죽 컬러 선택)', cost: 300000, codes: ['유료시트'] }
+        ];
+      case 'eqb':
+        return [
+          basic('아티코 가죽, 블랙/베이지'),
+          { id: '158', label: '158 유료 시트 (+30만)', name: '158 유료 시트', cost: 300000, codes: ['158'] }
+        ];
+      case 'eqe':
+        return [
+          basic('가죽 시트, 블랙'),
+          { id: 'paid', label: '209/211/219/221 유료 시트 (+42만)', name: '유료 시트 (209/211/219/221)', cost: 420000, codes: ['209', '211', '219', '221'] }
+        ];
+      case 'eqe-suv':
+        return [basic('가죽 시트, 블랙', 'EQE SUV는 유료 시트가 없고 661 유료 센터콘솔(+31만)·H20 유료 트림(+114만)이 별도 옵션입니다.')];
+      case 'eqs':
+      case 'eqs-suv':
+        return [
+          basic('가죽 시트, 블랙/스페이스 그레이', my === '27' && key === 'eqs' ? 'EQS 400 27MY 옵션가 원문 미기재 · EQS 공통 73만을 적용했습니다.' : ''),
+          { id: 'paid', label: '유료 시트 발라오 브라운·블루 등 (+73만)', name: '유료 시트 (브라운/그레이/블루)', cost: 730000, codes: ['유료시트'] }
+        ];
+      /* ----- AMG / G / V ----- */
+      case 'gt-coupe':
+        var gtc = /GT 63/.test(n) ? '701/711/824/825/835' : '824/825/835';
+        return [
+          basic('가죽/나파, 블랙'),
+          { id: 'paid', label: gtc + ' 유료 시트 (+236만)', name: gtc + ' 유료 시트', cost: 2360000, codes: ['701', '711', '824', '825', '835'] }
+        ];
+      case 'gt-4door':
+        return [basic('가죽/나파, 블랙', 'AMG GT 43 4MATIC+ 옵션가 원문에 유료 시트가 없습니다.')];
+      case 'sl-roadster':
+        return [
+          basic('나파 가죽, 블랙'),
+          { id: 'paid', label: '유료 시트 (+236만)', name: '유료 시트 (나파 컬러 선택)', cost: 2360000, codes: ['유료시트'] }
+        ];
+      case 'g-class':
+        return [basic('가죽 시트, 블랙', 'G 450 d는 유료 시트가 없고 MANUFAKTUR 시트벨트(+83만)가 별도 옵션입니다.')];
+      case 'g-class-amg':
+        return [
+          basic('나파 가죽, 블랙'),
+          { id: 'PK2', label: 'PK2 액티브 멀티컨투어 시트 패키지 플러스 (+665만)', name: 'PK2 액티브 멀티컨투어 시트 패키지 플러스', cost: 6650000, codes: ['PK2'] }
+        ];
+      case 'g-class-electric':
+        return [basic('가죽 시트, 블랙', 'G 580 옵션가 원문에 유료 시트가 없습니다.')];
+      case 'v-class':
+        return [basic('가죽 시트, 블랙', 'V-Class 옵션가 원문에 유료 시트가 없습니다.')];
+    }
+    return [basic('기본 시트', '이 트림은 옵션가 원문에 유료 시트가 없습니다 — 필요하면 아래 유료 옵션에 직접 입력하세요.')];
+  }
+
+  /* 시트 금액을 포함한 차량가(계산서 금액)는 만원 단위 — 옵션 할인도 만원 단위로 내림 */
+  function floorMan(n) { return Math.floor(n / 10000) * 10000; }
+  function roundMan(n) { return Math.round(n / 10000) * 10000; }
+
+  /* 직접 입력한 시트명 → 유료 시트 옵션 매칭 (코드 우선) */
+  function matchSeatByText(t, text) {
+    var q = String(text || '').toUpperCase().replace(/\s+/g, '');
+    if (!q) return null;
+    var list = seatOptionsFor(t), hits = [], k, o, c;
+    for (k = 0; k < list.length; k++) {
+      o = list[k];
+      if (!o.codes) continue;
+      for (c = 0; c < o.codes.length; c++) {
+        if (q.indexOf(String(o.codes[c]).toUpperCase()) >= 0) { hits.push(o); break; }
       }
-      var isNappa823 = /S 450 4MATIC Long AMG Line|S 500 4MATIC Long/.test(n);
-      var c27 = isNappa823 ? '824/825' : '214/215';
-      var b27 = isNappa823 ? '823 블랙 나파 가죽' : (/S 580/.test(n) ? '523 블랙 익스클루시브 나파' : '213 블랙 가죽');
-      return [
-        { id: 'std', label: '기본 (' + b27 + ')', name: b27, cost: 0 },
-        { id: 'paid', label: c27 + ' 유료 시트 (브라운/베이지 +73만)', name: c27 + ' 유료 시트 (브라운/베이지)', cost: 730000 }
-      ];
     }
-    if (mid === 'gls' || mid === 'gls-new' || mid === 'gls-amg') {
-      return [
-        { id: 'std', label: '기본 (블랙)', name: '가죽/나파 블랙', cost: 0 },
-        { id: 'paid', label: '유료 시트 (비치 브라운/마키아토 베이지 +73만)', name: '유료 시트 (브라운/베이지)', cost: 730000 }
-      ];
+    if (hits.length) {
+      hits.sort(function (a, b) { return (b.cost || 0) - (a.cost || 0); });
+      return hits[0];
     }
-    if (mid === 'maybach-gls') {
-      var list = [
-        { id: '511', label: '511 블랙 내장 (기본)', name: '511 마이바흐 나파 블랙', cost: 0 },
-        { id: '514', label: '514 유료 내장 (+73만)', name: '514 유료 내장 (브라운/베이지)', cost: 730000 }
-      ];
-      if (/MANUFAKTUR/.test(n)) list.push({ id: '519', label: '519 MANUFAKTUR 내장 (+2,763만)', name: '519 MANUFAKTUR 유료 내장', cost: 27630000 });
-      return list;
+    for (k = 0; k < list.length; k++) {
+      o = list[k];
+      if (o.cost > 0 && q.indexOf(String(o.name.replace(/\s+/g, '')).toUpperCase()) >= 0) return o;
     }
-    if (mid === 'eqs' || mid === 'eqs-suv') {
-      return [
-        { id: 'std', label: '기본 (블랙/그레이)', name: '가죽 블랙/스페이스 그레이', cost: 0 },
-        { id: 'paid', label: '유료 시트 (발라오 브라운/블루 등 +73만)', name: '유료 시트 (브라운/그레이/블루)', cost: 730000 }
-      ];
-    }
-    if (mid === 'gt-coupe') {
-      var gtc = /GT 63/.test(n) ? '701/711/824/825/835' : '824/825/835';
-      return [
-        { id: 'std', label: '기본 (블랙)', name: '기본 시트 (블랙)', cost: 0 },
-        { id: 'paid', label: gtc + ' 유료 시트 (+236만)', name: gtc + ' 유료 시트', cost: 2360000 }
-      ];
-    }
-    if (mid === 'sl-roadster') {
-      return [
-        { id: 'std', label: '기본 (블랙)', name: '나파가죽 블랙', cost: 0 },
-        { id: 'paid', label: '유료 시트 (+236만)', name: '유료 시트', cost: 2360000 }
-      ];
-    }
-    return [
-      { id: 'std', label: '기본 시트 (추가비용 없음)', name: '기본 시트', cost: 0 }
-    ];
+    return null;
   }
 
   function renderSeatChips() {
@@ -564,17 +719,28 @@
     }).join('');
     var picked = null;
     for (var k = 0; k < opts.length; k++) if (opts[k].id === S.seatId) picked = opts[k];
+    if (el.selSeat) {
+      el.selSeat.textContent = S.seatCost > 0
+        ? '시트 · ' + ((S.custSeat || '').trim() || '유료 시트') + ' +' + man(S.seatCost) + '만'
+        : '시트 · ' + ((S.custSeat || '').trim() || '기본');
+    }
+    if (el.seatAmt) {
+      el.seatAmt.textContent = S.seatCost > 0 ? '+' + won(S.seatCost) + '원' : '+0원';
+      el.seatAmt.className = 'seat-amt num' + (S.seatCost > 0 ? ' on' : '');
+    }
     if (S.seatCost > 0) {
-      el.seatNote.textContent = '시트 유료 옵션 +' + won(S.seatCost) + '원이 소비자가에 자동 합산됩니다.';
+      el.seatNote.textContent = '시트 +' + won(S.seatCost) + '원을 차량가에 더한 뒤 할인·등록비를 다시 계산했습니다.' +
+        (picked && picked.note ? ' ' + picked.note : '');
       el.seatNote.style.color = 'var(--gold)';
     } else if (picked && picked.note) {
       el.seatNote.textContent = picked.note;
       el.seatNote.style.color = 'var(--gold)';
     } else if (opts.length > 1) {
-      el.seatNote.textContent = '시트 색상을 누르면 유료 시트 비용이 견적에 자동 반영됩니다.';
+      el.seatNote.textContent = '유료 시트를 누르면 차량가·월 납입금에 바로 합산됩니다.';
       el.seatNote.style.color = '';
     } else {
-      el.seatNote.textContent = '이 트림은 별도 시트 유료 옵션이 없는 기본 사양입니다.';
+      var only = opts[0];
+      el.seatNote.textContent = (only && only.note) ? only.note : '이 트림은 별도 시트 유료 옵션이 없는 기본 사양입니다.';
       el.seatNote.style.color = '';
     }
   }
@@ -824,7 +990,12 @@
       el.creditInput.disabled = !S.creditOn;
     }
     if (c) {
-      el.bondDesc.textContent = '과세표준 × ' + c.bondRate + '% · ' + S.region;
+      var rule = t ? bondRuleFor(S.region, t) : null;
+      if (S.bondAuto === false) {
+        el.bondDesc.textContent = S.region + ' · 매입률 직접 입력 ' + c.bondRate + '%' + (rule ? ' (자동 ' + rule.rate + '%)' : '');
+      } else {
+        el.bondDesc.textContent = c.bondNote;
+      }
       el.bondAmt.textContent = won(c.bond) + '원';
       el.regAmt.textContent = won(c.reg) + '원';
     } else {
@@ -835,7 +1006,7 @@
     el.discTxt.textContent = S.bondDisc + '%';
     el.regSw.classList.toggle('on', S.regInclude !== false);
     if (document.activeElement !== el.etcInput) el.etcInput.value = String(Math.round(S.etc || 0));
-    if (document.activeElement !== el.bondRate) el.bondRate.value = String(S.bondRate);
+    if (document.activeElement !== el.bondRate) el.bondRate.value = String(c ? c.bondRate : S.bondRate);
     if (el.regionSel.value !== S.region) el.regionSel.value = S.region;
 
     // total
@@ -994,10 +1165,19 @@
     S.chips = [];
     S.extraManual = 0;
     S.opts = [];
-    S.seatId = '';
-    S.seatCost = 0;
-    S.custSeat = '';
-    el.custSeat.value = '';
+    /* 시트 — 새 트림에 같은 유료 시트가 있으면 유지, 없으면 기본으로 초기화 */
+    var prevSeat = S.seatId, sopts = seatOptionsFor(t), keep = null, si;
+    for (si = 0; si < sopts.length; si++) if (prevSeat && sopts[si].id === prevSeat) keep = sopts[si];
+    if (keep && (keep.cost || 0) > 0) {
+      S.seatId = keep.id;
+      S.seatCost = keep.cost || 0;
+      S.custSeat = keep.name || '';
+    } else {
+      S.seatId = sopts.length ? sopts[0].id : '';
+      S.seatCost = 0;
+      S.custSeat = '';
+    }
+    el.custSeat.value = S.custSeat;
     save('chips', S.chips);
     save('extra', S.extraManual);
     save('opts', S.opts);
@@ -1016,6 +1196,8 @@
 
     S.rateManual = false;
     save('rateManual', false);
+    S.bondAuto = true;   /* 트림이 바뀌면 공채 매입률을 새 차종 기준으로 다시 판정 */
+    save('bondAuto', true);
     syncMbfRate();
 
     renderSelected();
@@ -1326,6 +1508,27 @@
     el.custSeat.addEventListener('input', function () {
       S.custSeat = el.custSeat.value || '';
       save('custSeat', S.custSeat);
+      /* 직접 입력한 시트명이 유료 시트 코드(105A · 204/205 · PK2 …)와 맞으면 금액을 자동 적용 */
+      var t = trimById(S.trimId);
+      if (!t) return;
+      var opts = seatOptionsFor(t), hit = matchSeatByText(t, S.custSeat);
+      if (!S.custSeat.trim()) {
+        S.seatId = opts.length ? opts[0].id : '';
+        S.seatCost = 0;
+        save('seatId', S.seatId);
+        save('seatCost', 0);
+        renderSeatChips();
+        render();
+        return;
+      }
+      if (hit && S.seatId !== hit.id) {
+        S.seatId = hit.id;
+        S.seatCost = hit.cost || 0;
+        save('seatId', S.seatId);
+        save('seatCost', S.seatCost);
+        renderSeatChips();
+        render();
+      }
     });
     if (el.seatChips) {
       el.seatChips.addEventListener('click', function (ev) {
@@ -1333,15 +1536,16 @@
         if (!btn) return;
         var t = trimById(S.trimId);
         if (!t) return;
-        var sid = btn.getAttribute('data-seat');
-        if (S.seatId === sid) {
-          S.seatId = '';
+        var opts = seatOptionsFor(t), sid = btn.getAttribute('data-seat'), found = null;
+        for (var k = 0; k < opts.length; k++) if (opts[k].id === sid) found = opts[k];
+        if (!found) return;
+        if (S.seatId === sid && (found.cost || 0) > 0) {
+          /* 같은 유료 시트를 다시 누르면 기본 시트로 되돌린다 */
+          var base = opts[0];
+          S.seatId = base.id;
           S.seatCost = 0;
-          S.custSeat = '';
+          S.custSeat = base.name || '';
         } else {
-          var opts = seatOptionsFor(t), found = null;
-          for (var k = 0; k < opts.length; k++) if (opts[k].id === sid) found = opts[k];
-          if (!found) return;
           S.seatId = found.id;
           S.seatCost = found.cost || 0;
           S.custSeat = found.name || '';
@@ -1352,6 +1556,7 @@
         save('custSeat', S.custSeat);
         renderSeatChips();
         render();
+        if (S.seatCost > 0) toast('시트 +' + man(S.seatCost) + '만원을 차량가에 더했습니다');
       });
     }
 
@@ -1386,17 +1591,18 @@
     });
 
     el.regionSel.addEventListener('change', function () {
-      var v = el.regionSel.value;
-      S.region = v;
-      for (var k = 0; k < REGIONS.length; k++) if (REGIONS[k].n === v) S.bondRate = REGIONS[k].r;
+      S.region = el.regionSel.value;
+      S.bondAuto = true;          /* 지역을 바꾸면 차종 기준 자동 판정으로 돌아간다 */
       save('region', S.region);
-      save('bondRate', S.bondRate);
+      save('bondAuto', S.bondAuto);
       render();
     });
     el.bondRate.addEventListener('input', function () {
       var v = parseFloat(el.bondRate.value);
       S.bondRate = isNaN(v) ? 0 : Math.max(0, Math.min(20, v));
+      S.bondAuto = false;         /* 직접 입력하면 그 값이 우선 */
       save('bondRate', S.bondRate);
+      save('bondAuto', false);
       render();
     });
     function bumpDisc(d) {
@@ -1827,9 +2033,10 @@
     if (!Array.isArray(S.opts)) S.opts = [];
     S.region = load('region', '경기');
     var regOk = false;
-    for (var ri = 0; ri < REGIONS.length; ri++) if (REGIONS[ri].n === S.region) regOk = true;
+    for (var ri = 0; ri < BOND_REGIONS.length; ri++) if (BOND_REGIONS[ri].n === S.region) regOk = true;
     if (!regOk) S.region = '경기';
     S.bondRate = load('bondRate', 8);
+    S.bondAuto = load('bondAuto', true);
     S.bondDisc = load('bondDisc', 13);
     S.etc = load('etc', 80000);
     S.regInclude = load('regInclude', true);
@@ -1846,8 +2053,9 @@
     renderChips();
     renderList();
 
-    el.regionSel.innerHTML = REGIONS.map(function (r) {
-      return '<option value="' + r.n + '">' + r.n + '</option>';
+    el.regionSel.innerHTML = BOND_REGIONS.map(function (r) {
+      var tag = r.k === 'free' ? ' (면제)' : (r.k === 'strict' ? ' (2.0 세단만 5%)' : '');
+      return '<option value="' + r.n + '">' + r.n + tag + '</option>';
     }).join('');
     el.regionSel.value = S.region;
     el.bondRate.value = String(S.bondRate);
@@ -1869,6 +2077,18 @@
     if (S.trimId) {
       var t = trimById(S.trimId);
       if (t.fuel === '전기' && S.creditMan === 0) { S.creditOn = true; S.creditMan = 140; }
+      /* 복원한 시트 선택이 이 트림에 없으면 기본으로 되돌리고 금액을 다시 맞춘다 */
+      var sopts = seatOptionsFor(t), found = null, sk;
+      for (sk = 0; sk < sopts.length; sk++) if (sopts[sk].id === S.seatId) found = sopts[sk];
+      if (!found) {
+        S.seatId = sopts.length ? sopts[0].id : '';
+        S.seatCost = 0;
+        save('seatId', S.seatId);
+        save('seatCost', 0);
+      } else if ((found.cost || 0) !== (S.seatCost || 0)) {
+        S.seatCost = found.cost || 0;
+        save('seatCost', S.seatCost);
+      }
       el.pickBody.hidden = true;
       el.changeBtn.hidden = false;
       syncMbfRate();
@@ -1883,5 +2103,5 @@
   else boot();
 
   // test hook
-  window.__QC = { calc: calc, calcKb: calcKb, quoteText: quoteText, quoteModel: quoteModel, docHTML: docHTML, docText: docText, drawDoc: drawDoc, state: S, govEligible: govEligible, chipsFor: chipsFor, annuity: annuity, mbfRateFor: mbfRateFor, freeInterestFor: freeInterestFor, rateNoteFor: rateNoteFor, data: DATA };
+  window.__QC = { calc: calc, calcKb: calcKb, quoteText: quoteText, quoteModel: quoteModel, docHTML: docHTML, docText: docText, drawDoc: drawDoc, state: S, govEligible: govEligible, chipsFor: chipsFor, annuity: annuity, mbfRateFor: mbfRateFor, freeInterestFor: freeInterestFor, rateNoteFor: rateNoteFor, data: DATA, seatOptionsFor: seatOptionsFor, seatKeyFor: seatKeyFor, matchSeatByText: matchSeatByText, floorMan: floorMan, renderSeatChips: renderSeatChips, render: render, selectTrim: selectTrim, bondRuleFor: bondRuleFor, BOND_REGIONS: BOND_REGIONS };
 })();
