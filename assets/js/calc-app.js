@@ -266,7 +266,7 @@
   function stockLabelOf(s) {
     var o = STOCK_OPTS[s && s.stock] || STOCK_OPTS.normal;
     var lab = o.label;
-    if (s && s.oldShow) lab += (lab === '일반' ? '' : ' + ') + '1달 경과 전시차';
+    if (s && s.oldShow) lab = (lab === '일반' ? '' : lab + ' + ') + '1달 경과 전시차';
     return lab;
   }
   function floor10(n) { return Math.floor(n / 10) * 10; }
@@ -1329,6 +1329,7 @@
     el.downAmt.textContent = parts ? (won(Math.round((pay === 'op' ? parts.carMbf : parts.carMbf) * S.downPct / 100)) + '원') : '—';
 
     el.mbfName.textContent = L.mbf; el.kbName.textContent = L.kb;
+    el.mbfTermChip.textContent = S.months; el.kbTermChip.textContent = S.months;
     el.mbfL2.textContent = L.l2; el.kbL2.textContent = L.l2;
     el.mbfL3.textContent = L.l3; el.kbL3.textContent = L.l3;
     el.mbfL4.textContent = L.l4; el.kbL4.textContent = L.l4;
@@ -1488,6 +1489,7 @@
     });
 
     // discount rows
+    var dp = t ? carParts(t, S) : null;
     if (!t) {
       el.cashDesc.textContent = '차종을 선택하세요';
       el.cashAmt.textContent = '—';
@@ -1500,7 +1502,7 @@
     } else {
       if (t.cash) {
         el.cashDesc.textContent = (t.cash.p ? t.cash.p + '% · ' : '지원금 · ') + '12월 프로모션';
-        el.cashAmt.textContent = '−' + won(t.cash.amt);
+        el.cashAmt.textContent = '−' + won(dp.cash);
         el.cashAmt.className = 'amt num ' + (S.cashOn ? 'neg' : 'off');
         el.cashSw.disabled = false;
         el.cashSw.classList.toggle('on', S.cashOn);
@@ -1513,8 +1515,8 @@
       }
       if (t.mbf && t.mbf.amt) {
         el.mbfTag.textContent = t.mbf.label.replace(/\s*[\d.]+%/, '') || 'MBF';
-        el.mbfDesc.textContent = t.mbf.label + (t.mbf.amt ? ' · ' + won(t.mbf.amt) + '원' : '') + ' (금융 이용 시)';
-        el.mbfAmt.textContent = '−' + won(t.mbf.amt);
+        el.mbfDesc.textContent = t.mbf.label + (t.mbf.amt ? ' · ' + won(dp.mbf) + '원' : '') + ' (금융 이용 시)';
+        el.mbfAmt.textContent = '−' + won(dp.mbf);
         el.mbfAmt.className = 'amt num ' + (S.mbfOn ? 'neg' : 'off');
         el.mbfSw.disabled = false;
         el.mbfSw.classList.toggle('on', S.mbfOn);
