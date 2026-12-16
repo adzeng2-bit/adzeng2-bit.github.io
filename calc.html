@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#08090A">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>벤츠 프로모션 견적 계산기</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -99,11 +100,12 @@ body{
 
 /* ---------- selected ---------- */
 .sel{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  display:block;
   padding:14px 14px;border-radius:13px;
   background:linear-gradient(140deg,rgba(201,177,129,.11),rgba(255,255,255,.02) 62%);
   border:1px solid var(--gold-line);
 }
+.sel-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sel-body{min-width:0}
 .sel-meta{margin:0;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);font-weight:600}
 .sel-name{margin:5px 0 0;font-size:17px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
@@ -122,6 +124,9 @@ body{
 .seat-head .rs{margin:0;font-size:10px;color:var(--dim-2)}
 .seat-amt{font-size:12.5px;color:var(--dim-2);font-weight:600;flex:0 0 auto}
 .seat-amt.on{color:var(--gold)}
+/* 차량 카드(01) 안에 들어간 시트 선택 — 카드 안에서는 점선 박스 대신 구분선 */
+.sel .seat{margin:11px 0 0;padding:11px 0 0;border:0;border-top:1px dashed var(--gold-line);border-radius:0;background:none}
+.sel .seat-head{margin-bottom:8px}
 
 /* ---------- segmented ---------- */
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px;background:#090A0B;border:1px solid var(--line);border-radius:12px}
@@ -358,15 +363,25 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     <div class="sec-head"><span class="no">01</span><h2>차종 · 트림</h2><button class="link" id="changeBtn" type="button" hidden>변경</button></div>
 
     <div class="sel" id="selCard" hidden>
-      <div class="sel-body">
-        <p class="sel-meta" id="selMeta">—</p>
-        <h3 class="sel-name" id="selName">—</h3>
-        <p class="sel-price"><span class="num" id="selPrice">—</span><span class="unit">원</span></p>
-        <p class="sel-seat" id="selSeat"></p>
+      <div class="sel-top">
+        <div class="sel-body">
+          <p class="sel-meta" id="selMeta">—</p>
+          <h3 class="sel-name" id="selName">—</h3>
+          <p class="sel-price"><span class="num" id="selPrice">—</span><span class="unit">원</span></p>
+        </div>
+        <div class="sel-right">
+          <span class="badge" id="selBadge">—</span>
+          <span class="sel-hint" id="selHint"></span>
+        </div>
       </div>
-      <div class="sel-right">
-        <span class="badge" id="selBadge">—</span>
-        <span class="sel-hint" id="selHint"></span>
+
+      <div class="seat" id="seatPickWrap" hidden>
+        <div class="seat-head">
+          <p class="rl">시트 선택 <span class="rs" style="margin:0">유료 시트는 차량가에 자동 합산</span></p>
+          <span class="num seat-amt" id="seatAmt">+0원</span>
+        </div>
+        <div class="chips mini" id="seatChips"></div>
+        <p class="rs" id="seatNote"></p>
       </div>
     </div>
 
@@ -395,7 +410,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <label for="custSeat">시트</label>
       <input id="custSeat" type="text" placeholder="예: 105A 아이보리 베이지/블랙 (선택)" autocomplete="off">
     </div>
-    <p class="rs" style="margin-top:6px">05 <b style="color:var(--gold)">시트 선택</b>에서 유료 시트를 고르면 차량가에 자동 합산되고, 여기에 시트 코드(105A · 204/205 · PK2 …)를 적어도 금액이 잡힙니다.</p>
+    <p class="rs" style="margin-top:6px"><b style="color:var(--gold)">01 차종 카드</b>의 차량가 아래에서 유료 시트를 고르면 차량가에 자동 합산되고, 여기에 시트 코드(105A · 204/205 · PK2 …)를 적어도 금액이 잡힙니다.</p>
     <p class="rs" style="margin-top:9px">담당자 임정빈 · 영업2팀 · 분당정자 전시장 — 견적서에 자동 기재</p>
   </section>
 
@@ -434,7 +449,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <div class="block-head"><p class="rl">유료 옵션</p><div class="block-val"><span class="sub num" id="optTxt"></span></div></div>
       <div class="optlist" id="optList"></div>
       <button class="btn-ghost" id="optAdd" type="button" style="margin-top:9px;padding:10px;font-size:12px">+ 옵션 추가 (옵션명 · 금액)</button>
-      <p class="rs" style="margin-top:7px">옵션 금액은 소비자가에 더한 뒤 할인율이 적용되고, 할인 후 차량가(계산서 금액)는 만원 단위로 천원 이하를 버립니다. 시트는 <b style="color:var(--gold)">05 시트 선택</b>에서 고릅니다.</p>
+      <p class="rs" style="margin-top:7px">옵션 금액은 소비자가에 더한 뒤 할인율이 적용되고, 할인 후 차량가(계산서 금액)는 만원 단위로 천원 이하를 버립니다. 시트는 <b style="color:var(--gold)">01 차종 카드</b>의 차량가 아래에서 고릅니다.</p>
     </div>
   </section>
 
@@ -492,15 +507,6 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 
   <section class="sec sec-total">
     <div class="sec-head"><span class="no">05</span><h2>예상 총 인도금</h2></div>
-
-    <div class="seat" id="seatPickWrap" hidden>
-      <div class="seat-head">
-        <p class="rl">시트 선택 <span class="rs" style="margin:0">유료 시트는 차량가에 자동 합산</span></p>
-        <span class="num seat-amt" id="seatAmt">+0원</span>
-      </div>
-      <div class="chips mini" id="seatChips"></div>
-      <p class="rs" id="seatNote"></p>
-    </div>
 
     <div class="total">
       <p class="total-label">Total · 출고 시 예상</p>
@@ -700,7 +706,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="assets/js/calc-data.js"></script>
-<script src="assets/js/calc-app.js"></script>
+<script src="assets/js/calc-data.js?v=20261216b"></script>
+<script src="assets/js/calc-app.js?v=20261216b"></script>
 </body>
 </html>
