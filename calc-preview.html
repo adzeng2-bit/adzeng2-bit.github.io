@@ -162,6 +162,9 @@ body.hide-rate .rate-only{display:none!important}
 /* ---------- block ---------- */
 .block{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
 .block-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cond .block-head{flex-wrap:wrap;row-gap:2px}
+.cond .block-head .rl{flex:0 1 auto}
+.cond .block-head .num,.cond .block-head .rate-auto{white-space:nowrap}
 .block-val{display:flex;align-items:baseline;gap:7px}
 .block-val .sub{font-size:10.5px;color:var(--dim-2)}
 
@@ -339,6 +342,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .seg.seg-5 button{font-size:11px;padding:9px 1px;letter-spacing:-.03em}
 .seg.seg-sm.seg-5 button{font-size:10.5px;padding:8px 1px}
 .pickrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:10px 0 5px}
+.cond .pickrow{flex-wrap:wrap;row-gap:2px}
+.cond .pickrow .rs{flex:1 1 100%;font-size:9.5px;line-height:1.35}
 .pickrow .rl{font-size:12px}
 .pickrow .rs{font-size:10px;color:var(--dim-2);margin:0}
 .sel .seat .pickrow:first-of-type{margin-top:0}
@@ -748,7 +753,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
           <button type="button" data-kbmode="normal">일반</button>
           <button type="button" data-kbmode="high">고잔가</button>
         </div>
-        <div class="mini-inrow" style="margin-top:8px"><span>적용 잔가율 (할인 후 차량판매금액 기준)</span><span class="inwrap"><input id="kbResidInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1"><span class="unit">%</span></span></div>
+        <div class="mini-inrow" style="margin-top:8px"><span>적용 잔가율</span><span class="inwrap"><input id="kbResidInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1"><span class="unit">%</span></span></div>
         <div class="mini-inrow"><span>선납리스료</span><span class="inwrap"><input id="kbPrepayInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="0"><span class="unit">%</span></span></div>
         <table class="ktable" id="kbResidTable" aria-label="주행거리별 최대 잔가"></table>
         <p class="rs" id="kbResidNote">KB 견적표 잔가표(할인 후 차량판매금액 기준). 고잔가는 연 2만km 이하 별도 상품입니다.</p>
@@ -842,8 +847,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="../assets/js/calc-data.js?v=pf1"></script>
-<script src="../assets/js/kb-data.js?v=pf1"></script>
-<script src="calc-app-preview.js?v=pf1"></script>
+<script src="../assets/js/calc-data.js?v=pf2"></script>
+<script src="../assets/js/kb-data.js?v=pf2"></script>
+<script src="calc-app-preview.js?v=pf2"></script>
 </body>
 </html>
