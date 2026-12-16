@@ -333,6 +333,42 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .doc-foot span:first-child{font-weight:600;color:#3C3E41}
 .btn-mini{flex:0 0 auto;border:1px solid var(--line-2);background:none;color:var(--ink);border-radius:12px;padding:13px 13px;font-family:inherit;font-size:12.5px;font-weight:600}
 
+
+/* ---------- v20261216e : 구성(외장·휠·시트) · 재고 구분 · 5종 금융 ---------- */
+.seg.seg-5{grid-template-columns:repeat(5,1fr)}
+.seg.seg-5 button{font-size:11px;padding:9px 1px;letter-spacing:-.03em}
+.seg.seg-sm.seg-5 button{font-size:10.5px;padding:8px 1px}
+.pickrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:10px 0 5px}
+.pickrow .rl{font-size:12px}
+.pickrow .rs{font-size:10px;color:var(--dim-2);margin:0}
+.sel .seat .pickrow:first-of-type{margin-top:0}
+.stock-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.stock-grid button{appearance:none;border:1px solid var(--line-2);background:transparent;color:var(--dim);border-radius:10px;padding:8px 6px;font-family:inherit;font-size:11.5px;line-height:1.25;text-align:center}
+.stock-grid button b{display:block;font-weight:600;color:#D6DADE;font-size:11.5px}
+.stock-grid button i{font-style:normal;font-size:10px;color:var(--dim-2)}
+.stock-grid button.on{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold)}
+.stock-grid button.on b{color:var(--gold)}
+.stock-grid button.on i{color:var(--gold);opacity:.85}
+.stock-toggle{margin-top:6px;width:100%;appearance:none;border:1px dashed var(--line-2);background:transparent;color:var(--dim);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:11.5px;font-weight:600;text-align:left}
+.stock-toggle.on{border-style:solid;border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold)}
+.stock-toggle span{float:right;font-weight:500;opacity:.85}
+.ktable{width:100%;border-collapse:collapse;margin-top:8px;font-size:10.5px}
+.ktable th,.ktable td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;color:var(--dim-2);white-space:nowrap}
+.ktable th:first-child,.ktable td:first-child{text-align:left}
+.ktable th{font-weight:500;color:var(--dim-2);font-size:10px}
+.ktable tr.cur td{color:var(--gold);font-weight:600}
+.ktable td b{font-weight:500;color:#C8CDD2}
+.ktable tr.cur td b{color:var(--gold)}
+.kfee-grid{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.kfee-grid button{flex:0 0 auto;background:transparent;border:1px solid var(--line-2);color:var(--dim);border-radius:999px;padding:5px 8px;font-family:inherit;font-size:10.5px}
+.kfee-grid button.on{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold);font-weight:600}
+.kfee-grid button.max{border-style:dashed;color:var(--gold)}
+.mini-inrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;font-size:11.5px;color:var(--dim)}
+.mini-inrow .inwrap{padding:5px 8px}
+.mini-inrow .inwrap input{width:64px;font-size:12px}
+.kmsg{margin:6px 0 0;font-size:10.5px;color:var(--dim-2);line-height:1.45}
+.kmsg.warn{color:#E8CFA0}
+
 /* ---------- wide ---------- */
 @media (min-width:900px){
   body{padding-bottom:110px}
@@ -358,7 +394,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <span class="pill">12월</span>
     </div>
     <h1>프로모션 <span>견적 계산기</span></h1>
-    <p class="mast-sub">2026년 12월 프로모션 · 12.10 공식 가격표 기준 · 취득세·공채 지역별 · <b style="color:#B9BEC4;font-weight:600">할부는 MBF · KB캐피탈 비교</b> · 고객 견적서 저장</p>
+    <p class="mast-sub">2026년 12월 프로모션 · 12.10 공식 가격표 기준 · 취득세·공채 지역별 · <b style="color:#B9BEC4;font-weight:600">현금·할부·유예할부·금융리스·운용리스 MBF · KB 비교</b> · 고객 견적서 저장</p>
   </header>
 
   <section class="sec sec-car">
@@ -377,9 +413,20 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
         </div>
       </div>
 
+      <p class="sel-seat" id="selSeat" hidden></p>
       <div class="seat" id="seatPickWrap" hidden>
-        <div class="seat-head">
-          <p class="rl">시트 선택 <span class="rs" style="margin:0">유료 시트는 차량가에 자동 합산</span></p>
+        <div class="pickrow">
+          <p class="rl">외장 색상</p>
+          <span class="num seat-amt" id="extAmt">+0원</span>
+        </div>
+        <div class="chips mini" id="extChips"></div>
+        <div class="pickrow">
+          <p class="rl">휠</p>
+          <span class="num seat-amt" id="wheelAmt">+0원</span>
+        </div>
+        <div class="chips mini" id="wheelChips"></div>
+        <div class="pickrow">
+          <p class="rl">시트</p>
           <span class="num seat-amt" id="seatAmt">+0원</span>
         </div>
         <div class="chips mini" id="seatChips"></div>
@@ -409,21 +456,26 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <input id="custColor" type="text" placeholder="예: 옵시디안 블랙 (선택)" autocomplete="off">
     </div>
     <div class="crow">
+      <label for="custWheel">휠</label>
+      <input id="custWheel" type="text" placeholder="예: 19인치 AMG 5트윈 스포크 (선택)" autocomplete="off">
+    </div>
+    <div class="crow">
       <label for="custSeat">시트</label>
       <input id="custSeat" type="text" placeholder="예: 105A 아이보리 베이지/블랙 (선택)" autocomplete="off">
     </div>
-    <p class="rs" style="margin-top:6px"><b style="color:var(--gold)">01 차종 카드</b>의 차량가 아래에서 유료 시트를 고르면 차량가에 자동 합산되고, 여기에 시트 코드(105A · 204/205 · PK2 …)를 적어도 금액이 잡힙니다.</p>
+    <p class="rs" style="margin-top:6px"><b style="color:var(--gold)">01 차종 카드</b>의 차량가 아래에서 외장·휠·시트를 고르면 유료 옵션 금액이 차량가에 자동 합산됩니다. 시트 코드(105A · 204/205 · PK2 …)를 직접 적어도 금액이 잡힙니다.</p>
     <p class="rs" style="margin-top:9px">담당자 임정빈 · 영업2팀 · 분당정자 전시장 — 견적서에 자동 기재</p>
   </section>
 
   <section class="sec sec-disc">
     <div class="sec-head"><span class="no">03</span><h2>결제 방식 · 할인</h2></div>
 
-    <div class="seg" id="paySeg">
+    <div class="seg seg-5" id="paySeg">
       <button type="button" data-pay="cash">현금</button>
       <button type="button" data-pay="inst">할부</button>
-      <button type="button" data-pay="op">운용리스</button>
+      <button type="button" data-pay="defer">유예할부</button>
       <button type="button" data-pay="fl">금융리스</button>
+      <button type="button" data-pay="op">운용리스</button>
     </div>
 
     <div class="rows">
@@ -437,10 +489,22 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       </div>
     </div>
 
+    <div class="block" id="stockBlock">
+      <div class="block-head"><p class="rl">재고 구분</p><div class="block-val"><span class="num" id="stockPctTxt">0.0%</span><span class="sub num" id="stockWonTxt"></span></div></div>
+      <div class="stock-grid" id="stockGrid">
+        <button type="button" data-stock="normal"><b>일반</b><i>+0%</i></button>
+        <button type="button" data-stock="consign"><b>위탁</b><i>3~7월 도착 +2%</i></button>
+        <button type="button" data-stock="show37"><b>전시</b><i>3~7월 도착 +4%</i></button>
+        <button type="button" data-stock="show810"><b>전시</b><i>8~10월 도착 +1%</i></button>
+      </div>
+      <button type="button" class="stock-toggle" id="oldShowBtn">1달 경과 전시차 <span>+1% · 끔</span></button>
+      <p class="rs" style="margin-top:6px">선택한 재고 구분 할인은 추가 할인에 자동 합산되어 차량가·할부·리스·견적서에 반영됩니다.</p>
+    </div>
+
     <div class="block">
       <div class="block-head"><p class="rl">추가 할인</p><div class="block-val"><span class="num" id="extraPctTxt">0.0%</span><span class="sub num" id="extraWonTxt"></span></div></div>
       <div class="chips mini" id="extraChips"></div>
-      <input type="range" id="extraRange" min="0" max="25" step="0.1" value="0" aria-label="추가 할인 비율">
+      <input type="range" id="extraRange" min="0" max="35" step="0.1" value="0" aria-label="추가 할인 비율">
       <div class="inrow">
         <label for="extraAmt">금액 직접입력</label>
         <span class="inwrap"><input id="extraAmt" class="num" type="number" inputmode="numeric" min="0" step="10" value="0"><span class="unit">만원</span></span>
@@ -528,11 +592,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   <section class="sec sec-fin">
     <div class="sec-head"><span class="no">06</span><h2>금융 시뮬레이터</h2></div>
 
-    <div class="seg" id="paySeg2" style="margin-bottom:12px">
+    <div class="seg seg-5" id="paySeg2" style="margin-bottom:12px">
       <button type="button" data-pay="cash">현금</button>
       <button type="button" data-pay="inst">할부</button>
-      <button type="button" data-pay="op">운용리스</button>
+      <button type="button" data-pay="defer">유예할부</button>
       <button type="button" data-pay="fl">금융리스</button>
+      <button type="button" data-pay="op">운용리스</button>
     </div>
 
     <div class="rows" style="margin-top:0;margin-bottom:10px">
@@ -551,49 +616,57 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
         <input type="range" id="downRange" min="0" max="80" step="5" value="20" aria-label="선수금 비율">
       </div>
 
+      <div class="block" id="balloonBlock" hidden>
+        <div class="block-head"><p class="rl">유예금 (만기 일시상환)</p><div class="block-val"><span class="num" id="balloonTxt">30%</span><span class="sub num" id="balloonAmt">—</span></div></div>
+        <input type="range" id="balloonRange" min="0" max="70" step="5" value="30" aria-label="유예금 비율">
+        <p class="rs">차량가 기준 유예 비율 — 만기에 유예금을 일시 납부하는 구조입니다.</p>
+      </div>
+
       <div class="block">
         <p class="rl">기간</p>
-        <div class="seg seg-sm" id="monthSeg" style="margin-top:8px">
+        <div class="seg seg-sm seg-5" id="monthSeg" style="margin-top:8px">
+          <button type="button" data-m="12">12개월</button>
           <button type="button" data-m="24">24개월</button>
           <button type="button" data-m="36">36개월</button>
           <button type="button" data-m="48">48개월</button>
           <button type="button" data-m="60">60개월</button>
         </div>
+        <p class="rs" id="monthNote" style="margin-top:6px"></p>
       </div>
 
-      <!-- ===== 할부 : MBF vs KB캐피탈 ===== -->
-      <div id="instBlock" hidden>
+      <!-- ===== MBF vs KB 공통 비교 카드 ===== -->
+      <div id="instBlock">
         <div class="cmp">
           <article class="cmp-card cmp-mbf" id="cardMbf">
             <div class="cmp-top">
-              <span class="cmp-name">MBF 할부</span>
+              <span class="cmp-name" id="mbfName">MBF 할부</span>
               <span class="cmp-win" id="mbfWin" hidden>유리</span>
             </div>
             <p class="cmp-month"><span class="num" id="mbfMonthly">—</span><span class="unit">원</span></p>
             <p class="cmp-rate"><span class="rate-only">연 <span class="num" id="mbfRateChip">–</span>% · </span><span id="mbfTermChip">60</span>개월</p>
             <ul class="cmp-list">
               <li><span>차량가</span><b class="num" id="mbfCar">—</b></li>
-              <li><span>선수금</span><b class="num" id="mbfDown">—</b></li>
-              <li><span>총 납입액</span><b class="num" id="mbfPay">—</b></li>
-              <li><span>총 이자</span><b class="num" id="mbfCost">—</b></li>
-              <li><span>취급수수료 1%</span><b class="num" id="mbfCp">—</b></li>
+              <li><span id="mbfL2">선수금</span><b class="num" id="mbfL2v">—</b></li>
+              <li><span id="mbfL3">총 납입액</span><b class="num" id="mbfL3v">—</b></li>
+              <li><span id="mbfL4">총 이자</span><b class="num" id="mbfL4v">—</b></li>
+              <li><span id="mbfL5">취급수수료 1%</span><b class="num" id="mbfL5v">—</b></li>
               <li class="sum"><span>총 부담</span><b class="num" id="mbfBurden">—</b></li>
             </ul>
           </article>
 
           <article class="cmp-card cmp-kb" id="cardKb">
             <div class="cmp-top">
-              <span class="cmp-name">KB캐피탈</span>
+              <span class="cmp-name" id="kbName">KB캐피탈</span>
               <span class="cmp-win" id="kbWin" hidden>유리</span>
             </div>
             <p class="cmp-month"><span class="num" id="kbMonthly">—</span><span class="unit">원</span></p>
             <p class="cmp-rate"><span class="rate-only">연 <span class="num" id="kbRateChip">–</span>% · </span><span id="kbTermChip">60</span>개월</p>
             <ul class="cmp-list">
               <li><span>차량가</span><b class="num" id="kbCar">—</b></li>
-              <li><span>선수금</span><b class="num" id="kbDown">—</b></li>
-              <li><span>총 납입액</span><b class="num" id="kbPay">—</b></li>
-              <li><span>총 이자</span><b class="num" id="kbCost">—</b></li>
-              <li><span>취급수수료</span><b class="num" id="kbCp">—</b></li>
+              <li><span id="kbL2">선수금</span><b class="num" id="kbL2v">—</b></li>
+              <li><span id="kbL3">총 납입액</span><b class="num" id="kbL3v">—</b></li>
+              <li><span id="kbL4">총 이자</span><b class="num" id="kbL4v">—</b></li>
+              <li><span id="kbL5">취급수수료</span><b class="num" id="kbL5v">—</b></li>
               <li class="sum"><span>총 부담</span><b class="num" id="kbBurden">—</b></li>
             </ul>
           </article>
@@ -601,42 +674,59 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 
         <p class="cmp-diff" id="cmpDiff">—</p>
         <p class="cmp-note" id="cmpNote">KB는 MBF 금융할인 미적용 · 취득세·등록비는 양쪽 동일하게 별도</p>
-
-        <div class="block rate-only">
-          <div class="block-head">
-            <p class="rl">MBF 금리 <button class="rate-auto" id="rateAutoBtn" type="button">자동</button></p>
-            <span class="num" id="rateTxt">연 5.58%</span>
-          </div>
-          <input type="range" id="mbfRateRange" min="0" max="12" step="0.01" value="5.58" aria-label="MBF 금리">
-          <p class="rs" id="rateSrc">12월 MBF 금리표 기준</p>
-          <button class="free-jump" id="freeBtn" type="button" hidden>선수금 65%로 맞추기</button>
-        </div>
-
-        <div class="block rate-only">
-          <div class="block-head"><p class="rl">KB캐피탈 금리</p><span class="num" id="kbRateTxt">연 6.95%</span></div>
-          <input type="range" id="kbRateRange" min="4" max="10" step="0.05" value="6.95" aria-label="KB캐피탈 금리">
-          <p class="rs">12월 KB 6.95% 시작(하나 7.00%) · 심사·차종에 따라 달라짐</p>
-        </div>
+        <p class="kmsg" id="kbTermsNote" hidden></p>
       </div>
 
-      <!-- ===== 리스 ===== -->
-      <div id="leaseBlock" hidden>
-        <div class="monthly">
-          <p class="mlabel" id="monthlyLabel">예상 월 리스료</p>
-          <p class="mnum"><span class="num" id="monthlyNum">0</span><span class="unit">원</span></p>
-          <p class="mnote">참고용 추정치 · 실제 조건은 심사 후 확정</p>
+      <!-- ===== MBF 금리 ===== -->
+      <div class="block rate-only" id="mbfRateBlock">
+        <div class="block-head">
+          <p class="rl" id="mbfRateLabel">MBF 금리 <button class="rate-auto" id="rateAutoBtn" type="button">자동</button></p>
+          <span class="num" id="rateTxt">연 5.58%</span>
         </div>
+        <input type="range" id="mbfRateRange" min="0" max="12" step="0.01" value="5.58" aria-label="MBF 금리">
+        <p class="rs" id="rateSrc">12월 MBF 금리표 기준</p>
+        <button class="free-jump" id="freeBtn" type="button" hidden>선수금 65%로 맞추기</button>
+      </div>
 
-        <div class="block rate-only">
-          <div class="block-head"><p class="rl">예상 금리</p><span class="num" id="rateLeaseTxt">연 5.5%</span></div>
-          <input type="range" id="rateRange" min="0" max="12" step="0.1" value="5.5" aria-label="리스 금리">
+      <!-- ===== KB 금리 ===== -->
+      <div class="block rate-only" id="kbRateBlock">
+        <div class="block-head"><p class="rl">KB캐피탈 적용금리</p><span class="num" id="kbRateTxt">—</span></div>
+        <p class="rs" id="kbRateSrc">KB 12월 견적표 운영기준(IRR 6.20%) 기준 · 고객 금리(TR)는 조건에 따라 자동 산출</p>
+      </div>
+
+      <!-- ===== MBF 운용리스 조건 ===== -->
+      <div class="block" id="mbfLeaseBlock" hidden>
+        <p class="rl">주행거리 <span class="rs" style="margin:0">연 약정</span></p>
+        <div class="chips mini" id="mbfKmChips" style="margin-top:7px"></div>
+        <p class="rl" style="margin-top:10px">패키지 <span class="rs" style="margin:0">취급수수료(CP)</span></p>
+        <div class="chips mini" id="mbfPkgChips" style="margin-top:7px"></div>
+        <div class="block-head" style="margin-top:12px"><p class="rl">잔가율</p><span class="num" id="mbfResidTxt">43%</span></div>
+        <input type="range" id="mbfResidRange" min="20" max="75" step="1" value="43" aria-label="MBF 운용리스 잔가율">
+        <p class="rs" id="mbfResidNote">취득원가·잔가 기준으로 월 리스료를 계산합니다. 금리·잔가는 협상 조건에 따라 조정하세요.</p>
+      </div>
+
+      <!-- ===== KB 운용리스 조건 (KB 견적표 원본 연동) ===== -->
+      <div class="block" id="kbLeaseBlock" hidden>
+        <p class="rl">연 주행거리</p>
+        <div class="chips mini" id="kbKmChips" style="margin-top:7px"></div>
+        <div class="pickrow"><p class="rl">잔가 선택</p><span class="rs" id="kbResidInfo"></span></div>
+        <div class="chips mini" id="kbResidModeChips">
+          <button type="button" data-kbmode="normal">일반</button>
+          <button type="button" data-kbmode="high">고잔가</button>
         </div>
+        <div class="mini-inrow" style="margin-top:8px"><span>적용 잔가율 (할인 후 차량판매금액 기준)</span><span class="inwrap"><input id="kbResidInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1"><span class="unit">%</span></span></div>
+        <div class="mini-inrow"><span>선납리스료</span><span class="inwrap"><input id="kbPrepayInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="0"><span class="unit">%</span></span></div>
+        <table class="ktable" id="kbResidTable" aria-label="주행거리별 최대 잔가"></table>
+        <p class="rs" id="kbResidNote">KB 견적표 잔가표(할인 후 차량판매금액 기준). 고잔가는 연 2만km 이하 별도 상품입니다.</p>
 
-        <div class="block" id="residBlock">
-          <div class="block-head"><p class="rl">잔존가치율</p><span class="num" id="residTxt">45%</span></div>
-          <input type="range" id="residRange" min="35" max="55" step="1" value="45" aria-label="잔존가치율">
-        </div>
+        <div class="block-head" style="margin-top:14px"><p class="rl">영업사원 리스피 <span class="rs" style="margin:0">취득원가 기준</span></p><span class="num" id="kbFeeVal">0원</span></div>
+        <div class="mini-inrow"><span>리스피 (%)</span><span class="inwrap"><input id="kbFeeInput" class="num" type="number" inputmode="decimal" min="0" max="12" step="0.1" value="0"><span class="unit">%</span></span></div>
+        <div class="kfee-grid" id="kbFeeGrid"></div>
+        <p class="rs" id="kbFeeNote">0~9.6% · 0.1% 단위 (최대 <span id="kbFeeMaxTxt">9.7%</span>)</p>
+        <p class="kmsg" id="kbLeaseMsg"></p>
+      </div>
 
+      <div class="rows" id="leaseBlock" hidden>
         <div class="fin-sum">
           <div><span>총 납입액</span><b class="num" id="finTotal">—</b></div>
           <div><span>총 금융비용</span><b class="num" id="finCost">—</b></div>
@@ -653,14 +743,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <li><b>재구매(Cash Retention) +1~2% · +9%</b> — TEV+(S·GLS·G·EQS·SL·GT·AMG 35/43/45/53/63)는 <b>+2%</b>, 그 외 모델은 +1%. MY26 마이바흐 S 680·GLS 600·EQS 680은 재구매 +9% 또는 타브랜드(Conquest) +7% 택1.</li>
       <li><b>타브랜드(Conquest)</b> — 재구매·트레이드인과 중복 불가. MY27 S-Class +2%(+EW 1년), GLC·GLE +1%, V 300 d +2%(사전계약 +3%).</li>
       <li><b>협약기업 · 법인(Fleet)</b> — 12월 NFA 특별 +7%(E·GLC·MY26 GLE, E 200·BEV 제외), 일반 MOU 임직원 +2% · CEO +5%(전 차종), 중소법인(SME) TEV+ 1대 +2%(2~5대 +3%, MY26 MM S-Class +4%/+5%).</li>
-      <li><b>중복 가능 추가 할인</b> — 전시차 +1%(Hot Car 제외), 하자수리(Repair History) +1%, 하이마일리지(100km↑) +1%.</li>
+      <li><b>재고 구분 할인</b> — 일반 0% · 위탁(3~7월 도착) +2% · 전시(3~7월 도착) +4% · 전시(8~10월 도착) +1% · 1달 경과 전시차 +1%. 하자수리(Repair History) +1%, 하이마일리지(100km↑) +1%도 추가할 수 있습니다.</li>
       <li class="rate-only"><b>무이자(0%)</b> — 12월 특별할부 기준입니다. <b>24개월 · 선수금 65%</b>에서 E 300 4M(26MY)·S 450 4M(롱 제외)·GLC 300 4M(26MY)·GLE 350 4M·GLE 450 4M CP·GLE 450 d 4M CP·GLS 450 4M·GLS 580 4M·MM GLS 600·27MY GLC 300 4M CP·27MY V 300 d가 0%, <b>선수금 75%</b>에서 E 200(26·27MY)·27MY E 300 4M이 0%입니다. AMG(AMG GLB 35·E 53·S 63·GLE 53·GLS 63·G 63)는 <b>24·36·48개월 · 선수금 65%</b>에서 0%. 조건을 채우면 금리가 자동으로 0%로 내려가고, 수동으로 고친 금리는 그대로 둡니다.</li>
       <li><b>전기차</b> — CLA·GLC electric 취득세 140만원 감면(GLB electric은 등재 예정). 12월 계약분 CLA 200·250+ electric, GLB 250+ electric은 MBK 지원금 100만원.</li>
       <li><b>MY27 E 300 10% · GLC 300 11%</b>는 재고 전체 적용, 전시차는 +1% 추가. MY27 S-Class는 재구매 고객 취득세 지원 +4%·트레이드인 +3%.</li>
       <li><b>등록비</b> — 취득세는 <b>차량가 ÷ 1.1</b>(VAT 제외)의 7%로 잡습니다. 공채는 지역 매입률(경기 8%·서울 12% 등)을 곱해 5,000원 단위 절사, 그 공채를 13%에 되팔 때의 손실이 <b>공채 할인 매도</b>입니다. 기본 부대비용 8만원.</li>
       <li><b>고객 견적서</b> — 고객명·외장·시트를 넣으면 하단 <b>견적서</b> 버튼에서 A4 견적서로 바로 나오고, 이미지 저장이나 텍스트 복사로 보낼 수 있습니다.</li>
       <li class="rate-only"><b>MBF 금리</b> — 트림별 12월 금리표(60개월·선수금 30% 기준)가 자동으로 들어갑니다. 기간·선수금을 바꾸면 금리도 따라 움직이고, 무이자 조건을 채우면 0%로 내려갑니다. 슬라이더로 직접 고칠 수도 있습니다.</li>
-      <li class="rate-only"><b>KB·하나캐피탈</b> — 12월 KB 6.95%부터, 하나 7.00%부터. KB로 진행하면 <b>MBF 금융할인은 빠지고 현금할인만</b> 적용됩니다(특별 고객가 프로그램).</li>
+      <li class="rate-only"><b>KB캐피탈</b> — 12월 견적표(ver 26.12.04) 운영기준 IRR 6.20% · 운용리스 제휴수수료 0.55% · 할부·금융리스 0.44%+0.15%. 운용리스는 차종별 잔가표(일반/고잔가·주행거리)를 자동 적용하고 고객 금리(TR)를 산출합니다. KB로 진행하면 <b>MBF 금융할인은 빠지고 현금·추가 할인만</b> 적용됩니다.</li>
       <li class="rate-only"><b>취급수수료(CP) 1%</b>는 별도. 무이자·안심보장할부(MB-Sure)는 선수금 65~75% 조건이 붙고, 27MY S·마이바흐 S는 S클래스 재구매(K2K)일 때 24개월 0%가 별도로 있습니다.</li>
     </ul>
     <button class="btn-ghost" id="copyBtn2" type="button">고객 안내문 복사</button>
@@ -715,7 +805,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="assets/js/calc-data.js?v=20261216d"></script>
-<script src="assets/js/calc-app.js?v=20261216d"></script>
+<script src="assets/js/calc-data.js?v=20261216e"></script>
+<script src="assets/js/kb-data.js?v=20261216e"></script>
+<script src="assets/js/calc-app.js?v=20261216e"></script>
 </body>
 </html>
