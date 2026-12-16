@@ -162,6 +162,9 @@ body.hide-rate .rate-only{display:none!important}
 /* ---------- block ---------- */
 .block{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
 .block-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cond .block-head{flex-wrap:wrap;row-gap:2px}
+.cond .block-head .rl{flex:0 1 auto}
+.cond .block-head .num,.cond .block-head .rate-auto{white-space:nowrap}
 .block-val{display:flex;align-items:baseline;gap:7px}
 .block-val .sub{font-size:10.5px;color:var(--dim-2)}
 
@@ -339,6 +342,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .seg.seg-5 button{font-size:11px;padding:9px 1px;letter-spacing:-.03em}
 .seg.seg-sm.seg-5 button{font-size:10.5px;padding:8px 1px}
 .pickrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:10px 0 5px}
+.cond .pickrow{flex-wrap:wrap;row-gap:2px}
+.cond .pickrow .rs{flex:1 1 100%;font-size:9.5px;line-height:1.35}
 .pickrow .rl{font-size:12px}
 .pickrow .rs{font-size:10px;color:var(--dim-2);margin:0}
 .sel .seat .pickrow:first-of-type{margin-top:0}
@@ -368,6 +373,34 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .mini-inrow .inwrap input{width:64px;font-size:12px}
 .kmsg{margin:6px 0 0;font-size:10.5px;color:var(--dim-2);line-height:1.45}
 .kmsg.warn{color:#E8CFA0}
+
+/* ---------- provider condition groups (MBF vs KB 분리) ---------- */
+.cmp-basis{margin:4px 0 0;font-size:8.8px;line-height:1.35;color:var(--dim-2);letter-spacing:-.01em}
+.cmp-mbf .cmp-basis{color:#A89368}
+.cmp-kb .cmp-basis{color:#7F94AE}
+.cmp-card.cmp-kb{border-color:rgba(120,150,200,.26);background:radial-gradient(120% 120% at 6% 0%,rgba(110,150,210,.10),transparent 62%),#0B0D0F}
+.cmp-kb .cmp-name{color:#9FB6D4}
+.cond{margin-top:14px;padding:11px 12px 8px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.014)}
+.cond-head{display:flex;align-items:center;gap:6px}
+.cond-head b{font-size:11.5px;font-weight:700;letter-spacing:-.01em}
+.cond-head .cond-tag{margin-left:auto;font-size:8.5px;font-weight:600;letter-spacing:.02em;color:var(--dim-2);border:1px solid var(--line-2);border-radius:999px;padding:2px 7px;white-space:nowrap}
+.cond .cond-head+.block{margin-top:8px;padding-top:6px;border-top:0}
+.cond .block{padding-bottom:2px}
+.cond-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto;display:inline-block}
+.cond-mbf{border-color:var(--gold-line);background:radial-gradient(120% 130% at 6% 0%,rgba(201,177,129,.08),transparent 62%),rgba(255,255,255,.012)}
+.cond-mbf .cond-head b{color:var(--gold)}
+.cond-mbf .cond-dot{color:var(--gold)}
+.cond-kb{border-color:rgba(120,150,200,.28);background:radial-gradient(120% 130% at 6% 0%,rgba(110,150,210,.08),transparent 62%),rgba(255,255,255,.012)}
+.cond-kb .cond-head b{color:#9FB6D4}
+.cond-kb .cond-dot{color:#7F94AE}
+.cond-kb .chips.mini button.on{background:rgba(110,150,210,.18);border-color:rgba(140,170,215,.45);color:#B7CBDF}
+.cond-kb .ktable tr.cur td,.cond-kb .ktable tr.cur td b{color:#B7CBDF}
+.cond-kb .kfee-grid button.on,.kfee-quick button.on{background:rgba(110,150,210,.18);border-color:rgba(140,170,215,.45);color:#B7CBDF}
+.kfee-quick{margin-top:8px}
+.kfee-toggle{margin-top:7px;font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.01em;color:var(--dim);background:none;border:1px dashed var(--line-2);border-radius:999px;padding:4px 10px}
+.kfee-toggle:active{opacity:.7}
+.total-basis{margin:9px 0 0;font-size:10px;line-height:1.5;color:var(--dim-2)}
+.total-basis b{color:#C8CDD2;font-weight:600}
 
 /* ---------- wide ---------- */
 @media (min-width:900px){
@@ -586,6 +619,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <div class="disc-sum" id="discSum" hidden>
         <span>총 할인</span><b class="num" id="discSumVal">—</b><span class="num" id="discSumPct">—</span>
       </div>
+      <p class="total-basis" id="totalBasis" hidden></p>
     </div>
   </section>
 
@@ -642,6 +676,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
               <span class="cmp-name" id="mbfName">MBF 할부</span>
               <span class="cmp-win" id="mbfWin" hidden>유리</span>
             </div>
+            <p class="cmp-basis" id="mbfBasis">MBF 금융할인 포함 차량가</p>
             <p class="cmp-month"><span class="num" id="mbfMonthly">—</span><span class="unit">원</span></p>
             <p class="cmp-rate"><span class="rate-only">연 <span class="num" id="mbfRateChip">–</span>% · </span><span id="mbfTermChip">60</span>개월</p>
             <ul class="cmp-list">
@@ -659,6 +694,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
               <span class="cmp-name" id="kbName">KB캐피탈</span>
               <span class="cmp-win" id="kbWin" hidden>유리</span>
             </div>
+            <p class="cmp-basis" id="kbBasis">현금가 기준 · MBF 할인 제외</p>
             <p class="cmp-month"><span class="num" id="kbMonthly">—</span><span class="unit">원</span></p>
             <p class="cmp-rate"><span class="rate-only">연 <span class="num" id="kbRateChip">–</span>% · </span><span id="kbTermChip">60</span>개월</p>
             <ul class="cmp-list">
@@ -677,36 +713,39 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
         <p class="kmsg" id="kbTermsNote" hidden></p>
       </div>
 
-      <!-- ===== MBF 금리 ===== -->
-      <div class="block rate-only" id="mbfRateBlock">
-        <div class="block-head">
-          <p class="rl" id="mbfRateLabel">MBF 금리 <button class="rate-auto" id="rateAutoBtn" type="button">자동</button></p>
-          <span class="num" id="rateTxt">연 5.58%</span>
+      <!-- ===== MBF 전용 조건 ===== -->
+      <div class="cond cond-mbf" id="mbfCond">
+        <div class="cond-head"><i class="cond-dot"></i><b>MBF 조건</b><span class="cond-tag">MBF 견적에만 적용</span></div>
+        <div class="block rate-only" id="mbfRateBlock">
+          <div class="block-head">
+            <p class="rl" id="mbfRateLabel">MBF 금리 <button class="rate-auto" id="rateAutoBtn" type="button">자동</button></p>
+            <span class="num" id="rateTxt">연 5.58%</span>
+          </div>
+          <input type="range" id="mbfRateRange" min="0" max="12" step="0.01" value="5.58" aria-label="MBF 금리">
+          <p class="rs" id="rateSrc">12월 MBF 금리표 기준</p>
+          <button class="free-jump" id="freeBtn" type="button" hidden>선수금 65%로 맞추기</button>
         </div>
-        <input type="range" id="mbfRateRange" min="0" max="12" step="0.01" value="5.58" aria-label="MBF 금리">
-        <p class="rs" id="rateSrc">12월 MBF 금리표 기준</p>
-        <button class="free-jump" id="freeBtn" type="button" hidden>선수금 65%로 맞추기</button>
+
+        <div class="block" id="mbfLeaseBlock" hidden>
+          <p class="rl">주행거리 <span class="rs" style="margin:0">연 약정</span></p>
+          <div class="chips mini" id="mbfKmChips" style="margin-top:7px"></div>
+          <p class="rl" style="margin-top:10px">패키지 <span class="rs" style="margin:0">취급수수료(CP) · MBF만</span></p>
+          <div class="chips mini" id="mbfPkgChips" style="margin-top:7px"></div>
+          <div class="block-head" style="margin-top:12px"><p class="rl">잔가율</p><span class="num" id="mbfResidTxt">43%</span></div>
+          <input type="range" id="mbfResidRange" min="20" max="75" step="1" value="43" aria-label="MBF 운용리스 잔가율">
+          <p class="rs" id="mbfResidNote">취득원가·잔가 기준으로 월 리스료를 계산합니다. 금리·잔가는 협상 조건에 따라 조정하세요.</p>
+        </div>
       </div>
 
-      <!-- ===== KB 금리 ===== -->
-      <div class="block rate-only" id="kbRateBlock">
-        <div class="block-head"><p class="rl">KB캐피탈 적용금리</p><span class="num" id="kbRateTxt">—</span></div>
-        <p class="rs" id="kbRateSrc">KB 12월 견적표 운영기준(IRR 6.20%) 기준 · 고객 금리(TR)는 조건에 따라 자동 산출</p>
-      </div>
+      <!-- ===== KB캐피탈 전용 조건 (KB 견적표 원본 연동) ===== -->
+      <div class="cond cond-kb" id="kbCond">
+        <div class="cond-head"><i class="cond-dot"></i><b>KB캐피탈 조건</b><span class="cond-tag">KB 견적에만 적용</span></div>
+        <div class="block rate-only" id="kbRateBlock">
+          <div class="block-head"><p class="rl">KB캐피탈 적용금리</p><span class="num" id="kbRateTxt">—</span></div>
+          <p class="rs" id="kbRateSrc">KB 12월 견적표 운영기준(IRR 6.20%) 기준 · 고객 금리(TR)는 조건에 따라 자동 산출</p>
+        </div>
 
-      <!-- ===== MBF 운용리스 조건 ===== -->
-      <div class="block" id="mbfLeaseBlock" hidden>
-        <p class="rl">주행거리 <span class="rs" style="margin:0">연 약정</span></p>
-        <div class="chips mini" id="mbfKmChips" style="margin-top:7px"></div>
-        <p class="rl" style="margin-top:10px">패키지 <span class="rs" style="margin:0">취급수수료(CP)</span></p>
-        <div class="chips mini" id="mbfPkgChips" style="margin-top:7px"></div>
-        <div class="block-head" style="margin-top:12px"><p class="rl">잔가율</p><span class="num" id="mbfResidTxt">43%</span></div>
-        <input type="range" id="mbfResidRange" min="20" max="75" step="1" value="43" aria-label="MBF 운용리스 잔가율">
-        <p class="rs" id="mbfResidNote">취득원가·잔가 기준으로 월 리스료를 계산합니다. 금리·잔가는 협상 조건에 따라 조정하세요.</p>
-      </div>
-
-      <!-- ===== KB 운용리스 조건 (KB 견적표 원본 연동) ===== -->
-      <div class="block" id="kbLeaseBlock" hidden>
+        <div class="block" id="kbLeaseBlock" hidden>
         <p class="rl">연 주행거리</p>
         <div class="chips mini" id="kbKmChips" style="margin-top:7px"></div>
         <div class="pickrow"><p class="rl">잔가 선택</p><span class="rs" id="kbResidInfo"></span></div>
@@ -714,16 +753,19 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
           <button type="button" data-kbmode="normal">일반</button>
           <button type="button" data-kbmode="high">고잔가</button>
         </div>
-        <div class="mini-inrow" style="margin-top:8px"><span>적용 잔가율 (할인 후 차량판매금액 기준)</span><span class="inwrap"><input id="kbResidInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1"><span class="unit">%</span></span></div>
+        <div class="mini-inrow" style="margin-top:8px"><span>적용 잔가율</span><span class="inwrap"><input id="kbResidInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1"><span class="unit">%</span></span></div>
         <div class="mini-inrow"><span>선납리스료</span><span class="inwrap"><input id="kbPrepayInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="0"><span class="unit">%</span></span></div>
         <table class="ktable" id="kbResidTable" aria-label="주행거리별 최대 잔가"></table>
         <p class="rs" id="kbResidNote">KB 견적표 잔가표(할인 후 차량판매금액 기준). 고잔가는 연 2만km 이하 별도 상품입니다.</p>
 
         <div class="block-head" style="margin-top:14px"><p class="rl">영업사원 리스피 <span class="rs" style="margin:0">취득원가 기준</span></p><span class="num" id="kbFeeVal">0원</span></div>
         <div class="mini-inrow"><span>리스피 (%)</span><span class="inwrap"><input id="kbFeeInput" class="num" type="number" inputmode="decimal" min="0" max="12" step="0.1" value="0"><span class="unit">%</span></span></div>
-        <div class="kfee-grid" id="kbFeeGrid"></div>
-        <p class="rs" id="kbFeeNote">0~9.6% · 0.1% 단위 (최대 <span id="kbFeeMaxTxt">9.7%</span>)</p>
+        <div class="chips mini kfee-quick" id="kbFeeQuick"></div>
+        <button type="button" class="kfee-toggle" id="kbFeeToggle">0.1% 단위 전체 보기</button>
+        <div class="kfee-grid" id="kbFeeGrid" hidden></div>
+        <p class="rs" id="kbFeeNote">0~9.6% · 0.1% 단위 (최대 <span id="kbFeeMaxTxt">9.7%</span>) — KB 리스피는 MBF 계산에 들어가지 않습니다.</p>
         <p class="kmsg" id="kbLeaseMsg"></p>
+        </div>
       </div>
 
       <div class="rows" id="leaseBlock" hidden>
@@ -805,8 +847,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="assets/js/calc-data.js?v=20261216f"></script>
-<script src="assets/js/kb-data.js?v=20261216f"></script>
-<script src="assets/js/calc-app.js?v=20261216f"></script>
+<script src="assets/js/calc-data.js?v=20261216g"></script>
+<script src="assets/js/kb-data.js?v=20261216g"></script>
+<script src="assets/js/calc-app.js?v=20261216g"></script>
 </body>
 </html>

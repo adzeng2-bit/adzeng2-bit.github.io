@@ -680,7 +680,7 @@
     if (c.stockAmt > 0) L.push('· 재고 구분 할인 -' + won(c.stockAmt) + '원 (' + stockLabelOf(S) + ' +' + pctText(c.stockPct) + ')');
     var extraOther = c.extra - c.stockAmt;
     if (extraOther > 0) L.push('· 추가 할인 -' + won(extraOther) + '원' + ((c.extraPct - c.stockPct) > 0 ? ' (' + pctText(round1(c.extraPct - c.stockPct)) + ')' : ''));
-    L.push('· 최종 차량가 ' + won(c.car) + '원');
+    L.push('· 최종 차량가 ' + won(c.car) + '원' + (c.mbf ? ' (MBF 금융할인 ' + won(c.mbf) + '원 포함 · KB캐피탈 기준 ' + won(c.car + c.mbf) + '원)' : ''));
     L.push('· 취득세 ' + won(c.tax) + '원' + (c.credit ? ' (감면 ' + won(c.credit) + '원 반영)' : ''));
     L.push('· 공채 할인 매도 (' + S.region + ') ' + won(c.bondLoss) + '원');
     L.push('· 부대비용 ' + won(c.etc) + '원');
@@ -749,7 +749,8 @@
       'balloonBlock', 'balloonRange', 'balloonTxt', 'balloonAmt',
       'mbfLeaseBlock', 'mbfKmChips', 'mbfPkgChips', 'mbfResidTxt', 'mbfResidRange', 'mbfResidNote',
       'kbLeaseBlock', 'kbKmChips', 'kbResidInfo', 'kbResidModeChips', 'kbResidInput', 'kbPrepayInput',
-      'kbResidTable', 'kbResidNote', 'kbFeeVal', 'kbFeeInput', 'kbFeeGrid', 'kbFeeNote', 'kbFeeMaxTxt', 'kbLeaseMsg'
+      'kbResidTable', 'kbResidNote', 'kbFeeVal', 'kbFeeInput', 'kbFeeGrid', 'kbFeeNote', 'kbFeeMaxTxt', 'kbLeaseMsg',
+      'mbfBasis', 'kbBasis', 'mbfCond', 'kbCond', 'kbFeeQuick', 'kbFeeToggle', 'totalBasis'
     ].forEach(function (id) { el[id] = $(id); });
   }
 
@@ -1241,6 +1242,31 @@
     el.kbFeeGrid.innerHTML = h;
     kbFeeGridBuilt = true;
   }
+  var KB_FEE_QUICK = [0, 1, 2, 3, 5, 7, 'max'];
+  function kbFeeChipsHtml() {
+    return KB_FEE_QUICK.map(function (v) {
+      if (v === 'max') return '<button type="button" class="max" data-kbfee="max">최대</button>';
+      return '<button type="button" data-kbfee="' + v + '">' + v + '%</button>';
+    }).join('');
+  }
+  function syncKbFeeChips(box, maxPct) {
+    if (!box) return;
+    var cur = Math.round((S.kbLeaseFee || 0) * 10) / 10;
+    Array.prototype.forEach.call(box.children, function (b) {
+      var v = b.getAttribute('data-kbfee');
+      if (v === 'max') b.classList.toggle('on', maxPct > 0 && Math.abs(cur - Math.floor(maxPct * 10) / 10) < 1e-6);
+      else b.classList.toggle('on', Math.abs(parseFloat(v) - cur) < 1e-6);
+    });
+  }
+  function applyKbFee(v) {
+    var t = trimById(S.trimId);
+    if (v === 'max') {
+      var maxPct = t ? kbCmMaxPctFor(t, S) : 0;
+      S.kbLeaseFee = Math.max(0, Math.min(10, Math.floor(maxPct * 10 + 1e-6) / 10));
+    } else S.kbLeaseFee = parseFloat(v) || 0;
+    save('kbLeaseFee', S.kbLeaseFee);
+    render();
+  }
   function kbCmMaxPctFor(t, s) {
     if (!KB || !t) return 0;
     var bp = kbBaseParts(t, s), A = bp.A, P = KB.params, n = s.months;
@@ -1284,14 +1310,12 @@
     el.kbFeeVal.textContent = won(feeAmt) + '원';
     var maxPct = kbCmMaxPctFor(t, S);
     el.kbFeeMaxTxt.textContent = maxPct.toFixed(1) + '%';
-    if (el.kbFeeGrid) {
-      Array.prototype.forEach.call(el.kbFeeGrid.children, function (b) {
-        var v = b.getAttribute('data-kbfee');
-        if (v === 'max') b.classList.toggle('on', Math.abs((S.kbLeaseFee || 0) - Math.floor(maxPct * 10) / 10) < 1e-6 && maxPct > 0);
-        else b.classList.toggle('on', Math.abs(parseFloat(v) - (S.kbLeaseFee || 0)) < 1e-6);
-      });
+    if (el.kbFeeQuick) {
+      if (!el.kbFeeQuick.children.length) el.kbFeeQuick.innerHTML = kbFeeChipsHtml();
+      syncKbFeeChips(el.kbFeeQuick, maxPct);
     }
-    el.kbFeeNote.innerHTML = '0~9.6% · 0.1% 단위 (최대 <span id="kbFeeMaxTxt">' + maxPct.toFixed(1) + '%</span>)';
+    syncKbFeeChips(el.kbFeeGrid, maxPct);
+    el.kbFeeNote.innerHTML = '0~9.6% · 0.1% 단위 (최대 <span id="kbFeeMaxTxt">' + maxPct.toFixed(1) + '%</span>) — KB 리스피는 MBF 계산에 들어가지 않습니다.';
     el.kbFeeMaxTxt = $('kbFeeMaxTxt');
   }
 
@@ -1308,6 +1332,9 @@
     el.kbLeaseBlock.hidden = pay !== 'op';
     el.mbfRateBlock.hidden = false;
     el.kbRateBlock.hidden = false;
+    /* 금리 표시를 끄고 운용리스도 아니면 조건 박스는 빈 껍데기가 되므로 통째로 숨긴다 */
+    if (el.mbfCond) el.mbfCond.hidden = !(rsF || pay === 'op');
+    if (el.kbCond) el.kbCond.hidden = !(rsF || pay === 'op');
     el.downLabel.textContent = pay === 'op' ? '보증금' : '선수금(초기 납입)';
     el.downRange.value = String(S.downPct);
     setFill(el.downRange);
@@ -1333,7 +1360,20 @@
     el.mbfL2.textContent = L.l2; el.kbL2.textContent = L.l2;
     el.mbfL3.textContent = L.l3; el.kbL3.textContent = L.l3;
     el.mbfL4.textContent = L.l4; el.kbL4.textContent = L.l4;
-    el.mbfL5.textContent = L.l5m; el.kbL5.textContent = L.l5k;
+    /* 각 카드의 기준 차량가와 수수료 주체를 카드 안에서 바로 알 수 있게 표기 */
+    var mbfDisc = parts ? parts.mbf : 0;
+    if (el.mbfBasis) el.mbfBasis.textContent = mbfDisc > 0
+      ? 'MBF 금융할인 ' + won(mbfDisc) + ' 포함'
+      : 'MBF 금융할인 미적용';
+    if (el.kbBasis) el.kbBasis.textContent = mbfDisc > 0
+      ? '현금가 기준 · MBF할인 ' + won(mbfDisc) + ' 제외'
+      : '현금가 기준 · MBF할인 없음';
+    el.mbfL5.textContent = pay === 'op'
+      ? 'CP 패키지 ' + (S.mbfPkg || 'B') + ' (' + (MBF_PKG[S.mbfPkg] || 3) + '%)'
+      : L.l5m;
+    el.kbL5.textContent = pay === 'op'
+      ? '리스피 ' + (Math.round((S.kbLeaseFee || 0) * 10) / 10).toFixed(1) + '% 포함'
+      : L.l5k;
 
     var mbf = t ? calcMbfFin(t, S, pay) : null;
     var kb = null;
@@ -1393,9 +1433,10 @@
 
     if (t && mbf && kb) {
       var gap = kb.car - mbf.car;
-      if (pay === 'op') el.cmpNote.textContent = 'KB는 KB 견적표 2026.12 V1(ver 26.12.04) 잔가표·수식 기준 · 월료 10원 미만 절사 · 취득세·등록비 별도 · 보험 별도';
-      else if (pay === 'defer') el.cmpNote.textContent = (gap > 0 ? 'KB는 MBF 금융할인 ' + won(gap) + '원 미적용(현금·추가할인만) · ' : '') + '유예금은 만기 일시상환 · 취득세·등록비는 별도';
-      else el.cmpNote.textContent = (gap > 0 ? 'KB는 MBF 금융할인 ' + won(gap) + '원 미적용(현금·추가할인만) · ' : '') + '취득세·등록비는 양쪽 동일하게 별도 · KB 견적표 수식 기준';
+      var carLine = '차량가 MBF ' + won(mbf.car) + '원 / KB ' + won(kb.car) + '원' + (gap > 0 ? ' (KB는 MBF 금융할인 ' + won(gap) + '원 제외)' : '');
+      if (pay === 'op') el.cmpNote.textContent = carLine + ' · KB는 KB 견적표 2026.12 V1(ver 26.12.04) 잔가표·수식 기준 · 월료 10원 미만 절사 · 취득세·등록비 별도';
+      else if (pay === 'defer') el.cmpNote.textContent = carLine + ' · 유예금은 만기 일시상환 · 취득세·등록비는 별도';
+      else el.cmpNote.textContent = carLine + ' · 취득세·등록비는 양쪽 동일하게 별도 · KB 견적표 수식 기준';
     }
 
     // KB original / basis note
@@ -1515,7 +1556,7 @@
       }
       if (t.mbf && t.mbf.amt) {
         el.mbfTag.textContent = t.mbf.label.replace(/\s*[\d.]+%/, '') || 'MBF';
-        el.mbfDesc.textContent = t.mbf.label + (t.mbf.amt ? ' · ' + won(dp.mbf) + '원' : '') + ' (금융 이용 시)';
+        el.mbfDesc.textContent = t.mbf.label + (t.mbf.amt ? ' · ' + won(dp.mbf) + '원' : '') + ' (MBF 금융 이용 시 · KB 미적용)';
         el.mbfAmt.textContent = '−' + won(dp.mbf);
         el.mbfAmt.className = 'amt num ' + (S.mbfOn ? 'neg' : 'off');
         el.mbfSw.disabled = false;
@@ -1651,10 +1692,21 @@
       el.discSum.hidden = c.discount <= 0;
       el.discSumVal.textContent = '−' + won(c.discount) + '원';
       el.discSumPct.textContent = pctText(c.discountPct);
+      if (el.totalBasis) {
+        var cb = carParts(t, S);
+        if (cb.mbf > 0) {
+          el.totalBasis.hidden = false;
+          el.totalBasis.innerHTML = '차량가에 <b>MBF 금융할인 ' + won(cb.mbf) + '원</b>이 들어 있습니다 · KB캐피탈 기준 차량가는 <b>' + won(cb.carKb) + '원</b>(MBF 할인 제외)';
+        } else {
+          el.totalBasis.hidden = false;
+          el.totalBasis.textContent = '차량가 ' + won(cb.carKb) + '원 · MBF 금융할인 미적용 (MBF·KB 같은 기준)';
+        }
+      }
     } else {
       el.totalNum.textContent = '—';
       el.lgCar.textContent = '—'; el.lgTax.textContent = '—'; el.lgFee.textContent = '—';
       el.discSum.hidden = true;
+      if (el.totalBasis) el.totalBasis.hidden = true;
       el.gauge.children[0].style.width = '100%';
       el.gauge.children[1].style.width = '0%';
       el.gauge.children[2].style.width = '0%';
@@ -2097,14 +2149,18 @@
     if (el.kbFeeGrid) el.kbFeeGrid.addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-kbfee]');
       if (!b) return;
-      var v = b.getAttribute('data-kbfee');
-      var t = trimById(S.trimId);
-      if (v === 'max') {
-        var maxPct = t ? kbCmMaxPctFor(t, S) : 0;
-        S.kbLeaseFee = Math.max(0, Math.min(10, Math.floor(maxPct * 10 + 1e-6) / 10));
-      } else S.kbLeaseFee = parseFloat(v) || 0;
-      save('kbLeaseFee', S.kbLeaseFee);
-      render();
+      applyKbFee(b.getAttribute('data-kbfee'));
+    });
+    if (el.kbFeeQuick) el.kbFeeQuick.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-kbfee]');
+      if (!b) return;
+      applyKbFee(b.getAttribute('data-kbfee'));
+    });
+    if (el.kbFeeToggle) el.kbFeeToggle.addEventListener('click', function () {
+      if (!el.kbFeeGrid) return;
+      var open = el.kbFeeGrid.hidden;
+      el.kbFeeGrid.hidden = !open;
+      el.kbFeeToggle.textContent = open ? '0.1% 단위 접기' : '0.1% 단위 전체 보기';
     });
 
     el.copyBtn.addEventListener('click', function () {
@@ -2400,7 +2456,8 @@
     if (c.stockAmt > 0) price.push({ l: '재고 구분 할인 ' + stockLabelOf(S) + ' (+' + pctText(c.stockPct) + ')', v: '−' + won(c.stockAmt), k: 'neg' });
     if (c.extra - c.stockAmt > 0) price.push({ l: '추가 할인 ' + pctText(round1(c.extraPct - c.stockPct)), v: '−' + won(c.extra - c.stockAmt), k: 'neg' });
     if (c.discount) price.push({ l: '총 할인', v: '−' + won(c.discount), k: 'sum' });
-    price.push({ l: '차량 최종가', v: won(c.car), k: 'sum' });
+    price.push({ l: '차량 최종가' + (c.mbf && S.pay !== 'cash' ? ' (MBF 금융할인 포함)' : ''), v: won(c.car), k: 'sum' });
+    if (c.mbf && S.pay !== 'cash') price.push({ l: 'KB캐피탈 기준 차량가 (MBF 할인 제외)', v: won(c.car + c.mbf), k: '' });
 
     var reg = [
       { l: '취득세 7%', v: won(c.tax) },
