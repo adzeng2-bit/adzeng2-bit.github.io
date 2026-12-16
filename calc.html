@@ -156,6 +156,8 @@ body{
 .sw.on{background:var(--gold-soft);border-color:var(--gold-line)}
 .sw.on::after{transform:translateX(17px);background:var(--gold)}
 .sw:disabled{opacity:.35}
+/* 금리 표시 OFF — 금리(%)와 금리 관련 표기만 숨기고 월 납입금·기간·선수금·잔가는 그대로 */
+body.hide-rate .rate-only{display:none!important}
 
 /* ---------- block ---------- */
 .block{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
@@ -533,6 +535,13 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <button type="button" data-pay="fl">금융리스</button>
     </div>
 
+    <div class="rows" style="margin-top:0;margin-bottom:10px">
+      <div class="row">
+        <div class="row-l"><p class="rl">금리 표시</p><p class="rs">끄면 이 화면·고객 안내문·견적서에서 금리(%)를 숨깁니다</p></div>
+        <button class="sw on" id="rateShowSw" type="button" role="switch" aria-label="금리 표시" aria-checked="true"></button>
+      </div>
+    </div>
+
     <div class="fin-cash-note" id="finCashNote">현금 결제 기준 견적입니다. <b>할부 · 운용리스 · 금융리스</b>를 누르면 월 납입금을 계산합니다.</div>
 
     <div id="finBody" hidden>
@@ -561,7 +570,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
               <span class="cmp-win" id="mbfWin" hidden>유리</span>
             </div>
             <p class="cmp-month"><span class="num" id="mbfMonthly">—</span><span class="unit">원</span></p>
-            <p class="cmp-rate">연 <span class="num" id="mbfRateChip">–</span>% · <span id="mbfTermChip">60</span>개월</p>
+            <p class="cmp-rate"><span class="rate-only">연 <span class="num" id="mbfRateChip">–</span>% · </span><span id="mbfTermChip">60</span>개월</p>
             <ul class="cmp-list">
               <li><span>차량가</span><b class="num" id="mbfCar">—</b></li>
               <li><span>선수금</span><b class="num" id="mbfDown">—</b></li>
@@ -578,7 +587,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
               <span class="cmp-win" id="kbWin" hidden>유리</span>
             </div>
             <p class="cmp-month"><span class="num" id="kbMonthly">—</span><span class="unit">원</span></p>
-            <p class="cmp-rate">연 <span class="num" id="kbRateChip">–</span>% · <span id="kbTermChip">60</span>개월</p>
+            <p class="cmp-rate"><span class="rate-only">연 <span class="num" id="kbRateChip">–</span>% · </span><span id="kbTermChip">60</span>개월</p>
             <ul class="cmp-list">
               <li><span>차량가</span><b class="num" id="kbCar">—</b></li>
               <li><span>선수금</span><b class="num" id="kbDown">—</b></li>
@@ -593,7 +602,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
         <p class="cmp-diff" id="cmpDiff">—</p>
         <p class="cmp-note" id="cmpNote">KB는 MBF 금융할인 미적용 · 취득세·등록비는 양쪽 동일하게 별도</p>
 
-        <div class="block">
+        <div class="block rate-only">
           <div class="block-head">
             <p class="rl">MBF 금리 <button class="rate-auto" id="rateAutoBtn" type="button">자동</button></p>
             <span class="num" id="rateTxt">연 5.58%</span>
@@ -603,7 +612,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
           <button class="free-jump" id="freeBtn" type="button" hidden>선수금 65%로 맞추기</button>
         </div>
 
-        <div class="block">
+        <div class="block rate-only">
           <div class="block-head"><p class="rl">KB캐피탈 금리</p><span class="num" id="kbRateTxt">연 6.95%</span></div>
           <input type="range" id="kbRateRange" min="4" max="10" step="0.05" value="6.95" aria-label="KB캐피탈 금리">
           <p class="rs">12월 KB 6.95% 시작(하나 7.00%) · 심사·차종에 따라 달라짐</p>
@@ -618,7 +627,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
           <p class="mnote">참고용 추정치 · 실제 조건은 심사 후 확정</p>
         </div>
 
-        <div class="block">
+        <div class="block rate-only">
           <div class="block-head"><p class="rl">예상 금리</p><span class="num" id="rateLeaseTxt">연 5.5%</span></div>
           <input type="range" id="rateRange" min="0" max="12" step="0.1" value="5.5" aria-label="리스 금리">
         </div>
@@ -645,14 +654,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <li><b>타브랜드(Conquest)</b> — 재구매·트레이드인과 중복 불가. MY27 S-Class +2%(+EW 1년), GLC·GLE +1%, V 300 d +2%(사전계약 +3%).</li>
       <li><b>협약기업 · 법인(Fleet)</b> — 12월 NFA 특별 +7%(E·GLC·MY26 GLE, E 200·BEV 제외), 일반 MOU 임직원 +2% · CEO +5%(전 차종), 중소법인(SME) TEV+ 1대 +2%(2~5대 +3%, MY26 MM S-Class +4%/+5%).</li>
       <li><b>중복 가능 추가 할인</b> — 전시차 +1%(Hot Car 제외), 하자수리(Repair History) +1%, 하이마일리지(100km↑) +1%.</li>
-      <li><b>무이자(0%)</b> — 12월 특별할부 기준입니다. <b>24개월 · 선수금 65%</b>에서 E 300 4M(26MY)·S 450 4M(롱 제외)·GLC 300 4M(26MY)·GLE 350 4M·GLE 450 4M CP·GLE 450 d 4M CP·GLS 450 4M·GLS 580 4M·MM GLS 600·27MY GLC 300 4M CP·27MY V 300 d가 0%, <b>선수금 75%</b>에서 E 200(26·27MY)·27MY E 300 4M이 0%입니다. AMG(AMG GLB 35·E 53·S 63·GLE 53·GLS 63·G 63)는 <b>24·36·48개월 · 선수금 65%</b>에서 0%. 조건을 채우면 금리가 자동으로 0%로 내려가고, 수동으로 고친 금리는 그대로 둡니다.</li>
+      <li class="rate-only"><b>무이자(0%)</b> — 12월 특별할부 기준입니다. <b>24개월 · 선수금 65%</b>에서 E 300 4M(26MY)·S 450 4M(롱 제외)·GLC 300 4M(26MY)·GLE 350 4M·GLE 450 4M CP·GLE 450 d 4M CP·GLS 450 4M·GLS 580 4M·MM GLS 600·27MY GLC 300 4M CP·27MY V 300 d가 0%, <b>선수금 75%</b>에서 E 200(26·27MY)·27MY E 300 4M이 0%입니다. AMG(AMG GLB 35·E 53·S 63·GLE 53·GLS 63·G 63)는 <b>24·36·48개월 · 선수금 65%</b>에서 0%. 조건을 채우면 금리가 자동으로 0%로 내려가고, 수동으로 고친 금리는 그대로 둡니다.</li>
       <li><b>전기차</b> — CLA·GLC electric 취득세 140만원 감면(GLB electric은 등재 예정). 12월 계약분 CLA 200·250+ electric, GLB 250+ electric은 MBK 지원금 100만원.</li>
       <li><b>MY27 E 300 10% · GLC 300 11%</b>는 재고 전체 적용, 전시차는 +1% 추가. MY27 S-Class는 재구매 고객 취득세 지원 +4%·트레이드인 +3%.</li>
       <li><b>등록비</b> — 취득세는 <b>차량가 ÷ 1.1</b>(VAT 제외)의 7%로 잡습니다. 공채는 지역 매입률(경기 8%·서울 12% 등)을 곱해 5,000원 단위 절사, 그 공채를 13%에 되팔 때의 손실이 <b>공채 할인 매도</b>입니다. 기본 부대비용 8만원.</li>
       <li><b>고객 견적서</b> — 고객명·외장·시트를 넣으면 하단 <b>견적서</b> 버튼에서 A4 견적서로 바로 나오고, 이미지 저장이나 텍스트 복사로 보낼 수 있습니다.</li>
-      <li><b>MBF 금리</b> — 트림별 12월 금리표(60개월·선수금 30% 기준)가 자동으로 들어갑니다. 기간·선수금을 바꾸면 금리도 따라 움직이고, 무이자 조건을 채우면 0%로 내려갑니다. 슬라이더로 직접 고칠 수도 있습니다.</li>
-      <li><b>KB·하나캐피탈</b> — 12월 KB 6.95%부터, 하나 7.00%부터. KB로 진행하면 <b>MBF 금융할인은 빠지고 현금할인만</b> 적용됩니다(특별 고객가 프로그램).</li>
-      <li><b>취급수수료(CP) 1%</b>는 별도. 무이자·안심보장할부(MB-Sure)는 선수금 65~75% 조건이 붙고, 27MY S·마이바흐 S는 S클래스 재구매(K2K)일 때 24개월 0%가 별도로 있습니다.</li>
+      <li class="rate-only"><b>MBF 금리</b> — 트림별 12월 금리표(60개월·선수금 30% 기준)가 자동으로 들어갑니다. 기간·선수금을 바꾸면 금리도 따라 움직이고, 무이자 조건을 채우면 0%로 내려갑니다. 슬라이더로 직접 고칠 수도 있습니다.</li>
+      <li class="rate-only"><b>KB·하나캐피탈</b> — 12월 KB 6.95%부터, 하나 7.00%부터. KB로 진행하면 <b>MBF 금융할인은 빠지고 현금할인만</b> 적용됩니다(특별 고객가 프로그램).</li>
+      <li class="rate-only"><b>취급수수료(CP) 1%</b>는 별도. 무이자·안심보장할부(MB-Sure)는 선수금 65~75% 조건이 붙고, 27MY S·마이바흐 S는 S클래스 재구매(K2K)일 때 24개월 0%가 별도로 있습니다.</li>
     </ul>
     <button class="btn-ghost" id="copyBtn2" type="button">고객 안내문 복사</button>
   </section>

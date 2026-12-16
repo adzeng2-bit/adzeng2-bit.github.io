@@ -82,7 +82,7 @@
     custName: '', custColor: '', custSeat: '', seatId: '', seatCost: 0, opts: [],
     region: '경기', bondRate: 8, bondAuto: true, bondDisc: 13, etc: 80000, regInclude: true,
     downPct: 20, months: 36, rate: 5.5, resid: 45,
-    rateMbf: 5.58, rateKb: 6.95, rateManual: false
+    rateMbf: 5.58, rateKb: 6.95, rateManual: false, showRate: true
   };
 
   var LS_PREFIX = 'bqc_';
@@ -116,6 +116,7 @@
   function round1(n) { return Math.round(n * 10) / 10; }
   function round2(n) { return Math.round(n * 100) / 100; }
   function pctText(p) { return (Math.round(p * 10) / 10).toFixed(1) + '%'; }
+  function rateShown() { return S.showRate !== false; }
 
   /* ---------------- MBF 금리 모델 (12월 인피니트 실측 기반) ---------------- */
   var PROMO = window.MB_PROMO || {};
@@ -425,11 +426,12 @@
       L.push('');
       if (S.pay === 'inst') {
         var kb = calcKb(t, S);
+        var rs = rateShown();
         L.push('· 할부 ' + S.months + '개월 / 선수금 ' + S.downPct + '% (' + won(c.down) + '원) 기준');
-        L.push('· [MBF] ' + (c.rate === 0 ? '무이자 0%' : '연 ' + (Math.round(c.rate * 100) / 100) + '%') + ' → 월 약 ' + won(Math.round(c.monthly / 1000) * 1000) + '원 / 총 납입 ' + won(c.payTotal) + '원');
-        L.push('· [KB캐피탈] 연 ' + (Math.round(kb.rate * 100) / 100) + '% → 월 약 ' + won(Math.round(kb.monthly / 1000) * 1000) + '원 / 총 납입 ' + won(kb.payTotal) + '원');
+        L.push('· [MBF] ' + (rs ? (c.rate === 0 ? '무이자 0%' : '연 ' + (Math.round(c.rate * 100) / 100) + '%') + ' → ' : '') + '월 약 ' + won(Math.round(c.monthly / 1000) * 1000) + '원 / 총 납입 ' + won(c.payTotal) + '원');
+        L.push('· [KB캐피탈] ' + (rs ? '연 ' + (Math.round(kb.rate * 100) / 100) + '% → ' : '') + '월 약 ' + won(Math.round(kb.monthly / 1000) * 1000) + '원 / 총 납입 ' + won(kb.payTotal) + '원');
       } else {
-        L.push('· ' + PAY_LABEL[S.pay] + ' ' + S.months + '개월 / 보증금 ' + S.downPct + '% (' + won(c.down) + '원) / 잔존가치 ' + S.resid + '% (' + won(c.residual) + '원) / 연 ' + S.rate + '% 기준');
+        L.push('· ' + PAY_LABEL[S.pay] + ' ' + S.months + '개월 / 보증금 ' + S.downPct + '% (' + won(c.down) + '원) / 잔존가치 ' + S.resid + '% (' + won(c.residual) + '원)' + (rateShown() ? ' / 연 ' + S.rate + '% 기준' : ''));
         L.push('· 예상 월 리스료 약 ' + won(Math.round(c.monthly / 1000) * 1000) + '원');
       }
     }
@@ -462,7 +464,7 @@
       'instBlock', 'leaseBlock', 'mbfMonthly', 'mbfRateChip', 'mbfTermChip', 'mbfCar', 'mbfDown',
       'mbfPay', 'mbfCost', 'mbfCp', 'mbfBurden', 'mbfWin', 'kbMonthly', 'kbRateChip', 'kbTermChip',
       'kbCar', 'kbDown', 'kbPay', 'kbCost', 'kbCp', 'kbBurden', 'kbWin', 'cmpDiff', 'cmpNote',
-      'mbfRateRange', 'kbRateRange', 'kbRateTxt', 'rateAutoBtn', 'rateSrc', 'rateLeaseTxt', 'cardMbf', 'cardKb',
+      'mbfRateRange', 'kbRateRange', 'kbRateTxt', 'rateAutoBtn', 'rateSrc', 'rateLeaseTxt', 'rateShowSw', 'cardMbf', 'cardKb',
       'freeBtn'
     ].forEach(function (id) { el[id] = $(id); });
   }
@@ -867,8 +869,18 @@
   }
 
   /* ------- main render ------- */
+  function applyRateShow() {
+    var on = rateShown();
+    if (document.body && document.body.classList) document.body.classList.toggle('hide-rate', !on);
+    if (el.rateShowSw) {
+      el.rateShowSw.classList.toggle('on', on);
+      el.rateShowSw.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+  }
+
   function render() {
     var t = trimById(S.trimId);
+    applyRateShow();
 
     // payment seg
     [el.paySeg, el.paySeg2].forEach(function (seg) {
@@ -914,7 +926,7 @@
       } else if (t.mbf) {
         el.mbfTag.textContent = 'MBF';
         el.mbfDesc.textContent = /무이자/.test(t.mbf.label)
-          ? t.mbf.label + ' · 금리 0%로 보려면 금리 슬라이더를 0%로'
+          ? t.mbf.label + (rateShown() ? ' · 금리 0%로 보려면 금리 슬라이더를 0%로' : '')
           : t.mbf.label + ' · 금액 미공지';
         el.mbfAmt.textContent = '—';
         el.mbfAmt.className = 'amt num off';
@@ -1624,6 +1636,12 @@
       save('regInclude', S.regInclude);
       render();
     });
+    el.rateShowSw.addEventListener('click', function () {
+      S.showRate = !rateShown();
+      save('showRate', S.showRate);
+      applyRateShow();
+      render();
+    });
 
     /* ---- 견적서 ---- */
     el.docBtn.addEventListener('click', openDoc);
@@ -1732,11 +1750,12 @@
     var fin = [];
     if (S.pay === 'inst') {
       var kb = calcKb(t, S);
-      fin.push({ k: 'MBF 할부', t: S.months + '개월 · 선수금 ' + S.downPct + '%(' + won(c.down) + '원) · ' + (c.rate === 0 ? '무이자 0.00%' : '연 ' + (Math.round(c.rate * 100) / 100).toFixed(2) + '%') + ' → 월 ' + won(Math.round(c.monthly)) + '원' });
-      fin.push({ k: 'KB캐피탈', t: S.months + '개월 · 선수금 ' + S.downPct + '% · 연 ' + (Math.round(kb.rate * 100) / 100).toFixed(2) + '% → 월 ' + won(Math.round(kb.monthly)) + '원' });
+      var rs = rateShown();
+      fin.push({ k: 'MBF 할부', t: S.months + '개월 · 선수금 ' + S.downPct + '%(' + won(c.down) + '원)' + (rs ? ' · ' + (c.rate === 0 ? '무이자 0.00%' : '연 ' + (Math.round(c.rate * 100) / 100).toFixed(2) + '%') : '') + ' → 월 ' + won(Math.round(c.monthly)) + '원' });
+      fin.push({ k: 'KB캐피탈', t: S.months + '개월 · 선수금 ' + S.downPct + '%' + (rs ? ' · 연 ' + (Math.round(kb.rate * 100) / 100).toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kb.monthly)) + '원' });
       fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(c.payTotal)) + '원 / KB ' + won(Math.round(kb.payTotal)) + '원 (취급수수료 1% 별도 · 심사 결과에 따라 달라짐)' });
     } else if (S.pay !== 'cash') {
-      fin.push({ k: PAY_LABEL[S.pay], t: S.months + '개월 · 보증금 ' + S.downPct + '%(' + won(c.down) + '원) · 잔존가치 ' + S.resid + '%(' + won(c.residual) + '원) · 연 ' + S.rate + '% → 월 ' + won(Math.round(c.monthly)) + '원' });
+      fin.push({ k: PAY_LABEL[S.pay], t: S.months + '개월 · 보증금 ' + S.downPct + '%(' + won(c.down) + '원) · 잔존가치 ' + S.resid + '%(' + won(c.residual) + '원)' + (rateShown() ? ' · 연 ' + S.rate + '%' : '') + ' → 월 ' + won(Math.round(c.monthly)) + '원' });
       fin.push({ k: '총 납입액', t: won(Math.round(c.payTotal)) + '원 · 자동차세·보험 별도' });
     }
 
@@ -2047,6 +2066,7 @@
     S.rateMbf = load('rateMbf', 5.58);
     S.rateKb = load('rateKb', KB_RATE);
     S.rateManual = load('rateManual', false);
+    S.showRate = load('showRate', true) !== false;
     S.resid = load('resid', 45);
     S.trimId = load('trim', null);
     try { S.cls = sessionStorage.getItem('bqc_cls') || 'all'; } catch (e) {}
