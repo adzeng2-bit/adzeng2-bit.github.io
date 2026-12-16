@@ -201,9 +201,108 @@
     var w = fi.terms.join('·') + '개월 · 선수금 ' + fi.down + '% 이상';
     return w;
   }
+  /* ---------------- 판매왕 MBF 실측 금리 (2026-12-16 추출) ----------------
+     · 할부(IF)   : 트림별 hbt(기준금리 rb + 고정 지원금 s + 원단위 절사 v) → 대출금액별 금리·월납입금 (판매왕 hbCalc 동일)
+     · 운용리스(OL): 트림·패키지·기간·km별 표준금리·rf·k → 월 리스료·표시금리 (판매왕 olCalc 동일)
+     · 유예할부(MB-SURE): 12월 MBF 프로모션 요약표 MB-SURE 60개월·선수30% + 기간·선수금 보정
+     · 금융리스(FL): 판매왕 데이터 없음 → 할부(IF) 금리 기준 */
+  var HB_RB0 = { '24': 8.624, '36': 7.880, '48': 7.433, '60': 7.2058 };
+  function mbfAf(r, n) {
+    var i = (r || 0) / 1200;
+    return i === 0 ? 1 / n : i / (1 - Math.pow(1 + i, -n));
+  }
+  function mbfSolve(L, n, t) {
+    var lo = 0, hi = 40, k, md;
+    for (k = 0; k < 200; k++) {
+      md = (lo + hi) / 2;
+      if (L * mbfAf(md, n) < t) lo = md; else hi = md;
+    }
+    return (lo + hi) / 2;
+  }
+  function mbfOlPst(r, n, L, R) {
+    var i = (r || 0) / 1200;
+    return (L - R * Math.pow(1 + i, -n)) * mbfAf(r, n);
+  }
+  function mbfOlSolve(n, L, R, P) {
+    var lo = 0, hi = 40, k, md;
+    for (k = 0; k < 200; k++) {
+      md = (lo + hi) / 2;
+      if (mbfOlPst(md, n, L, R) < P) lo = md; else hi = md;
+    }
+    return (lo + hi) / 2;
+  }
+  /* 판매왕 hbCalc(tid, n, L) 그대로 — L = 할인 후 차량가 − 선수금 */
+  function mbfIfCalc(t, n, L) {
+    var e = t && t.ifr;
+    if (!e) return null;
+    var tm = e.tm || [];
+    if (e.st === 'f' || (e.fr != null && tm.indexOf(n) < 0)) {
+      if (e.fr == null) return null;
+      return { rate: e.fr, monthly: floorTo(L * mbfAf(e.fr, n), 10), kind: 'flat' };
+    }
+    if (e.st === 'm') return null;
+    var rb = (e.rb && e.rb[String(n)]) || HB_RB0[String(n)];
+    if (!rb) return null;
+    var kind = e.st === 'c' ? (tm.indexOf(n) >= 0 ? 'ok' : 'term') : 'est';
+    if (L <= 0) return { rate: 0, monthly: 0, kind: kind };
+    var s = (e.sn && e.sn[String(n)] != null) ? e.sn[String(n)] : (e.s || 0);
+    var ts = (L - s) * mbfAf(rb, n);
+    var pay = e.v === 1 ? Math.floor(ts + 1e-9) : floorTo(ts, 10);
+    if (pay * n <= L) return { rate: 0, monthly: floorTo(L / n, 10), kind: kind };
+    var r = Math.round(mbfSolve(L, n, pay) * 10000) / 10000;
+    return { rate: r, monthly: floorTo(L * mbfAf(r, n), 10), kind: kind };
+  }
+  function mbfOlCombo(s) { return String(s.months) + '/' + (s.mbfKm / 1000) + 'k'; }
+  function mbfOlRec(t, s) {
+    var o = t && t.olr;
+    if (!o || !o.c) return null;
+    return o.c[mbfOlCombo(s)] || null;
+  }
+  function mbfOlKOf(o, pkg) {
+    if (!o || !o.k) return null;
+    var k = pkg === 'A' ? o.k[0] : (pkg === 'B' ? o.k[1] : o.k[2]);
+    return (typeof k === 'number') ? k : null;
+  }
+  /* 운용리스 표시금리(연 %) — 판매왕 olCalc 공식(rf·k → 월 리스료 → 금리 역산). 데이터 없으면 null */
+  function mbfOlRate(t, s) {
+    if (!t || !t.olr) return null;
+    var rec = mbfOlRec(t, s);
+    if (!rec) return null;
+    var kk = mbfOlKOf(t.olr, s.mbfPkg || 'B');
+    var rf = rec[2], c1 = rec[1];
+    if (rf == null && c1 == null) return null;
+    var parts = carParts(t, s);
+    var spec = parts.spec, car = parts.carMbf;
+    var D = Math.round(spec * (s.downPct || 0) / 100);
+    var base = car / 1.1, tax = floorTo(base * TAX_RATE, 10);
+    if (s.creditOn) tax = Math.max(0, tax - Math.min(Math.round((s.creditMan || 0) * 10000), tax));
+    var etc = Math.max(0, Math.round(s.etc || 0));
+    var L = car + tax + etc;
+    var R = Math.round(spec * mbfResidFor(s, t) / 100);
+    var n = s.months, P;
+    if (rf != null && kk != null) P = ((1 + kk) * L - R * Math.pow(1 + rf / 1200, -n)) * mbfAf(rf, n);
+    else P = (L - R * Math.pow(1 + c1 / 1200, -n)) * mbfAf(c1, n);
+    var cr = D ? Math.ceil(D * 0.045 / 12 / 10 - 0.5 - 1e-9) * 10 : 0;
+    if (P - cr <= 0) return 0;
+    return Math.round(mbfOlSolve(n, L, R, P - cr) * 10000) / 10000;
+  }
   function mbfRateFor(t, s) {
+    var pay = (s && s.pay) || 'cash';
     var fi = freeInterestFor(t);
-    if (fi && fi.terms.indexOf(s.months) >= 0 && (s.downPct || 0) >= fi.down) return 0;
+    if ((pay === 'inst' || pay === 'defer') && fi && fi.terms.indexOf(s.months) >= 0 && (s.downPct || 0) >= fi.down) return 0;
+    if (t && (pay === 'inst' || pay === 'fl')) {
+      var parts = carParts(t, s);
+      var L = parts.carMbf - Math.round(parts.carMbf * (s.downPct || 0) / 100);
+      var c = mbfIfCalc(t, s.months, L);
+      if (c) return c.rate;
+    }
+    if (t && pay === 'op') {
+      var or = mbfOlRate(t, s);
+      if (or != null) return or;
+    }
+    if (t && pay === 'defer' && typeof t.msr === 'number') {
+      return Math.max(0, round2(t.msr + (TERM_ADJ[String(s.months)] || 0) + downAdj(s.downPct || 0)));
+    }
     var base = (t && typeof t.r === 'number') ? t.r : STANDARD_RATE;
     var adj = (TERM_ADJ[String(s.months)] || 0) + downAdj(s.downPct || 0);
     return Math.max(0, round2(base + adj));
@@ -223,8 +322,19 @@
       if (!okTerm) return cond + ' 선택 시 무이자 0.00% · 지금 ' + months + '개월';
       return cond + ' 선택 시 무이자 0.00% · 지금 선수금 ' + down + '%';
     }
-    var base = typeof t.r === 'number' ? t.r : STANDARD_RATE;
-    var note = '12월 금리표 ' + base.toFixed(2) + '% (60개월·선수금 30%) + 기간·선수금 보정';
+    if (t.ifr) {
+      var parts = carParts(t, s);
+      var L = parts.carMbf - Math.round(parts.carMbf * down / 100);
+      var c = mbfIfCalc(t, months, L);
+      if (c) {
+        if (c.kind === 'flat') return '판매왕 MBF 할부 표 금리 ' + c.rate.toFixed(2) + '% (전 기간 동일)';
+        if (c.kind === 'term') return '판매왕 MBF 할부 기준금리·지원금 자동 (' + months + '개월은 판독 전 예상)';
+        if (c.kind === 'est') return '판매왕 MBF 할부 예상 금리 (기준금리·지원금 자동 · 확인 필요)';
+        return '판매왕 MBF 할부 실측 금리 (트림별 기준금리·지원금 자동)' + (c.rate === 0 ? ' · 무이자' : '');
+      }
+    }
+    var base2 = typeof t.r === 'number' ? t.r : STANDARD_RATE;
+    var note = '12월 금리표 ' + base2.toFixed(2) + '% (60개월·선수금 30%) + 기간·선수금 보정 · 판매왕 실측 없음';
     if (k2kFree(t)) note += ' · S 재구매(K2K)면 24개월 0% 별도';
     return note;
   }
@@ -331,7 +441,11 @@
     var n = s.months;
     if (s.pay === 'inst') {
       out.principal = Math.max(0, car - out.down);
-      out.monthly = annuity(out.principal, i, n);
+      var fi = freeInterestFor(t);
+      var isFree = !!(fi && fi.terms.indexOf(n) >= 0 && (s.downPct || 0) >= fi.down);
+      var ifc = isFree ? { rate: 0, monthly: floorTo(out.principal / n, 10) } : mbfIfCalc(t, n, out.principal);
+      if (ifc) { out.rate = ifc.rate; out.monthly = ifc.monthly; }
+      else out.monthly = annuity(out.principal, i, n);
       out.payTotal = out.monthly * n;
       out.finCost = Math.max(0, out.payTotal - out.principal);
       out.cp = Math.round(out.principal * CP_PCT / 100);
@@ -595,7 +709,11 @@
     var principal = Math.max(0, car - down);
     var monthly = 0, balloon = 0, residual = 0, cp = 0, feeNote = '';
     if (kind === 'inst') {
-      monthly = annuity(principal, rate / 1200, n);
+      var fi = freeInterestFor(t);
+      var isFree = !!(fi && fi.terms.indexOf(n) >= 0 && (s.downPct || 0) >= fi.down);
+      var ifc = isFree ? { rate: 0, monthly: floorTo(principal / n, 10) } : mbfIfCalc(t, n, principal);
+      if (ifc) { rate = ifc.rate; monthly = ifc.monthly; }
+      else monthly = annuity(principal, rate / 1200, n);
       cp = Math.round(principal * CP_PCT / 100);
       feeNote = '취급수수료 1%';
     } else if (kind === 'defer') {
@@ -608,15 +726,35 @@
       cp = Math.round(principal * CP_PCT / 100);
       feeNote = '취급수수료 1%';
     } else if (kind === 'op') {
+      var spec = parts.spec;
       var base = car / 1.1;
       var tax = floor10(base * TAX_RATE);
       if (s.creditOn) tax = Math.max(0, tax - Math.min(Math.round((s.creditMan || 0) * 10000), tax));
       var etc = Math.max(0, Math.round(s.etc || 0));
       var L = car + tax + etc;
       var residPct = mbfResidFor(s, t);
-      residual = Math.round(car * residPct / 100);
+      residual = Math.round(spec * residPct / 100);
       var pkgPct = MBF_PKG[s.mbfPkg] || 3;
-      cp = Math.round(L * pkgPct / 100);
+      cp = floorTo(L * pkgPct / 100, 10);
+      var D = Math.round(spec * (s.downPct || 0) / 100);
+      var rec = mbfOlRec(t, s);
+      if (rec) {
+        var kk = mbfOlKOf(t.olr, s.mbfPkg || 'B');
+        var rf = rec[2], c1 = rec[1];
+        var P;
+        if (rf != null && kk != null) P = ((1 + kk) * L - residual * Math.pow(1 + rf / 1200, -n)) * mbfAf(rf, n);
+        else P = (L - residual * Math.pow(1 + c1 / 1200, -n)) * mbfAf(c1, n);
+        var cr = D ? Math.ceil(D * 0.045 / 12 / 10 - 0.5 - 1e-9) * 10 : 0;
+        monthly = Math.max(0, floorTo(P - cr, 10));
+        if (P - cr > 0) rate = Math.round(mbfOlSolve(n, L, residual, P - cr) * 10000) / 10000;
+        return {
+          ok: true, src: 'MBF', kind: 'op', car: car, A: L, down: D, prepay: 0, residual: residual,
+          residPct: residPct, rate: rate, monthly: monthly, payTotal: monthly * n,
+          finCost: Math.max(0, monthly * n - (L - residual)), cp: cp, pkgPct: pkgPct,
+          burden: monthly * n + cp, feeNote: '취급수수료 CP ' + pkgPct + '%'
+        };
+      }
+      /* 판매왕 운용리스 실측(olt)이 없는 트림·조건 → 기존 방식(할부 금리 기준)으로 계산 */
       monthly = pmtR(rate, n, L, residual);
       var depCredit = down ? roundTo(down * 0.045 / 12, 10) : 0;
       monthly = Math.max(0, floorTo(monthly - depCredit, 10));
@@ -1398,7 +1536,7 @@
       el.balloonTxt.textContent = S.balloonPct + '%';
       el.balloonAmt.textContent = parts ? (won(Math.round(parts.carMbf * S.balloonPct / 100)) + '원') : '—';
     }
-    el.downAmt.textContent = parts ? (won(Math.round((pay === 'op' ? parts.carMbf : parts.carMbf) * S.downPct / 100)) + '원') : '—';
+    el.downAmt.textContent = parts ? (won(Math.round((pay === 'op' ? parts.spec : parts.carMbf) * S.downPct / 100)) + '원') : '—';
 
     el.mbfName.textContent = L.mbf; el.kbName.textContent = L.kb;
     el.mbfTermChip.textContent = S.months; el.kbTermChip.textContent = S.months;
@@ -1510,8 +1648,14 @@
     var mr = Math.round((S.rateMbf || 0) * 100) / 100;
     el.rateTxt.textContent = '연 ' + mr.toFixed(2) + '%';
     el.rateSrc.textContent = pay === 'inst' ? rateNoteFor(t, S) :
-      (pay === 'op' ? '12월 MBF 금리표 고정(60개월·선수금 30% 기준 + 기간·보증금 보정)' :
-        '12월 MBF 금리표 고정(60개월·선수금 30% 기준 + 기간·선수금 보정)');
+      (pay === 'op' ? (t && mbfOlRec(t, S)
+        ? '판매왕 MBF 운용리스 실측 금리 (패키지·기간·km별 자동 적용)'
+        : '판매왕 운용리스 실측 없음 — 12월 MBF 금리표 기준(참고)') :
+        (pay === 'defer' ? (t && typeof t.msr === 'number'
+          ? '12월 MBF 프로모션 요약표 MB-SURE 60개월·선수30% 기준 + 기간·선수금 보정'
+          : '12월 MBF 금리표 고정(60개월·선수금 30% 기준 + 기간·선수금 보정) · 요약표 MB-SURE 값 없음') :
+          (pay === 'fl' ? '금융리스: 판매왕 데이터 없음 — 할부(IF) 금리 기준' :
+            '12월 MBF 금리표 고정(60개월·선수금 30% 기준 + 기간·선수금 보정)')));
     if (el.freeBtn) {
       if (pay === 'inst') {
         var finfo = freeInterestFor(t);
@@ -1568,6 +1712,7 @@
 
   function render() {
     var t = trimById(S.trimId);
+    if (t) syncMbfRate();
     applyRateShow();
 
     // payment seg
