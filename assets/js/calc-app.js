@@ -1846,7 +1846,7 @@
       el.creditSw.disabled = false;
       el.creditSw.classList.toggle('on', S.creditOn);
       el.creditWrap.hidden = !S.creditOn;
-      if (isEV) el.creditDesc.textContent = '전기차 취득세 140만원 감면 (GLB electric은 등재 예정)';
+      if (isEV) el.creditDesc.textContent = '전기차 취득세 140만원 감면 (GLB 250+ electric 2026.12.18 등재)';
       else if (isPHEV) el.creditDesc.textContent = '플러그인 하이브리드 — 감면액 직접 확인';
       else el.creditDesc.textContent = '해당 없음 — 필요 시 직접 입력';
       el.creditInput.value = String(S.creditMan);
