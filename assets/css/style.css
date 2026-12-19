@@ -1551,6 +1551,45 @@ body[data-trim="plus"] .cmp td[data-col="plus"]{
   .promo-hero-actions .btn{flex:1 1 auto;justify-content:center;padding:0 12px}
 }
 
+/* 프로모션 상단: 추가 할인 조건 적용 가능 안내 (재구매·트레이드인·MOU·타브랜드) */
+.promo-extra{
+  position:relative;margin-top:22px;
+  padding:clamp(18px,2.6vw,28px) clamp(16px,2.4vw,28px) clamp(16px,2.2vw,24px);
+  background:
+    radial-gradient(120% 150% at 100% 0%,rgba(199,174,138,.20),rgba(199,174,138,0) 62%),
+    rgba(255,255,255,.035);
+  border:1px solid rgba(199,174,138,.55);
+  box-shadow:0 18px 40px -24px rgba(0,0,0,.55);
+}
+.promo-extra::before{content:"";position:absolute;left:-1px;top:-1px;width:64px;height:3px;background:var(--brass-2)}
+.promo-extra-kicker{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--brass-2)}
+.promo-extra-title{margin-top:8px;font-size:clamp(23px,2.9vw,34px);font-weight:700;line-height:1.26;letter-spacing:-.04em;color:#F8F5EF}
+.promo-extra-title em{font-style:normal;color:var(--brass-2)}
+.promo-extra-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px;border-top:1px solid rgba(199,174,138,.35)}
+.promo-extra-list li{display:flex;flex-direction:column;gap:2px;padding:12px 14px 12px 0;border-bottom:1px solid rgba(199,174,138,.22);min-width:0}
+.promo-extra-list li:nth-child(even){padding:12px 0 12px 14px;border-left:1px solid rgba(199,174,138,.22)}
+.pe-label{font-size:12.5px;font-weight:600;line-height:1.4;letter-spacing:-.02em;color:#F3F0EA}
+.pe-val{font-family:var(--serif);font-weight:400;font-size:clamp(30px,3.4vw,42px);line-height:1.08;letter-spacing:0;color:var(--brass-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pe-val small{font-size:.56em;margin-left:.06em}
+.pe-note{margin-top:2px;font-size:11px;line-height:1.55;letter-spacing:-.01em;color:rgba(243,240,234,.66)}
+.promo-extra-foot{margin-top:12px;font-size:11px;line-height:1.7;letter-spacing:-.01em;color:rgba(243,240,234,.62)}
+.promo-extra-foot b{color:rgba(248,245,239,.9);font-weight:600}
+@media (min-width:900px){
+  .promo-hero-inner{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,56px);align-items:center}
+  .promo-extra{margin-top:0}
+}
+@media (max-width:600px){
+  .promo-extra{margin-top:20px}
+  .promo-extra-title{font-size:clamp(21px,6vw,26px)}
+  .pe-val{font-size:clamp(28px,7.6vw,34px)}
+  .pe-label{font-size:11.5px}
+  .pe-note{font-size:10.5px}
+}
+@media (max-width:380px){
+  .promo-extra-list{grid-template-columns:1fr}
+  .promo-extra-list li:nth-child(even){padding:12px 0;border-left:0}
+}
+
 /* 표 하단 각주 2줄 */
 .pv-foot-wrap{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
 .pv-foot p{font-size:11px;line-height:1.75;color:var(--muted-2);letter-spacing:-.01em}

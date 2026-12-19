@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def rd(p): return open(os.path.join(ROOT, p), encoding='utf-8').read()
 def wr(p, s): open(os.path.join(ROOT, p), 'w', encoding='utf-8').write(s)
 
-CSSV = '20261208a'
+CSSV = '20261219b'
 NAVER_BOOKING = 'https://m.booking.naver.com/booking/13/bizes/1471458/items/7088175'
 
 NAV = [
@@ -285,19 +285,49 @@ promo_body = f'''<main class="promo">
 
   <section class="promo-hero" aria-labelledby="promo-hero-title">
     <div class="wrap promo-hero-inner">
-      <p class="promo-hero-kicker">DECEMBER 2026 · 12월 한정</p>
-      <h2 class="promo-hero-title" id="promo-hero-title">
-        <span class="promo-hero-title-main">12월 프로모션</span>
-        <span class="promo-hero-title-amount">115<span class="promo-hero-pct">트림</span></span>
-      </h2>
-      <p class="promo-hero-text">2026년 12월 기준 차종·트림별 <b>기본 할인과 금융(할부·리스) 조건, 실구매가</b>를 한 화면에 정리했습니다. 재고와 프로모션은 수시로 바뀌므로 계약 전 상담으로 최신 조건을 확인해 주세요.</p>
-      <div class="promo-hero-foot">
-        <div class="promo-hero-actions">
-          <a class="btn btn--light" href="tel:{PHONE}">전화 상담 {PHONE}</a>
-          <a class="btn btn--outline-light" href="sms:01087921080" data-sms-default>문자로 문의</a>
+      <div class="promo-hero-copy">
+        <p class="promo-hero-kicker">DECEMBER 2026 · 12월 한정</p>
+        <h2 class="promo-hero-title" id="promo-hero-title">
+          <span class="promo-hero-title-main">12월 프로모션</span>
+          <span class="promo-hero-title-amount">115<span class="promo-hero-pct">트림</span></span>
+        </h2>
+        <p class="promo-hero-text">2026년 12월 기준 차종·트림별 <b>기본 할인과 금융(할부·리스) 조건, 실구매가</b>를 한 화면에 정리했습니다. 재고와 프로모션은 수시로 바뀌므로 계약 전 상담으로 최신 조건을 확인해 주세요.</p>
+        <div class="promo-hero-foot">
+          <div class="promo-hero-actions">
+            <a class="btn btn--light" href="tel:{PHONE}">전화 상담 {PHONE}</a>
+            <a class="btn btn--outline-light" href="sms:01087921080" data-sms-default>문자로 문의</a>
+          </div>
+          <a class="promo-hero-link" href="#promo-tabs">차종별 조건 보기</a>
         </div>
-        <a class="promo-hero-link" href="#promo-tabs">차종별 조건 보기</a>
       </div>
+
+      <aside class="promo-extra" aria-labelledby="promo-extra-title">
+        <p class="promo-extra-kicker">ADDITIONAL DISCOUNT · 추가 할인 조건</p>
+        <h2 class="promo-extra-title" id="promo-extra-title">추가 조건 적용 시<br><em>더 할인</em>됩니다</h2>
+        <ul class="promo-extra-list">
+          <li>
+            <span class="pe-label">재구매</span>
+            <span class="pe-val">+1~2<small>%</small></span>
+            <span class="pe-note">마이바흐 일부 모델 +9%</span>
+          </li>
+          <li>
+            <span class="pe-label">트레이드인</span>
+            <span class="pe-val">+1<small>%</small></span>
+            <span class="pe-note">보유 차량 반납 시</span>
+          </li>
+          <li>
+            <span class="pe-label">MOU · 제휴기업</span>
+            <span class="pe-val">+2~7<small>%</small></span>
+            <span class="pe-note">임직원 +2% · CEO +5% · 협약 프로그램 최대 +7%</span>
+          </li>
+          <li>
+            <span class="pe-label">프리미엄 타브랜드 보유</span>
+            <span class="pe-val">+1~2<small>%</small></span>
+            <span class="pe-note">GLC · GLE +1% 등</span>
+          </li>
+        </ul>
+        <p class="promo-extra-foot">표 가격에 <b>추가로 적용</b>되는 조건이며, 차종·트림·보유 이력·소속 기업에 따라 달라집니다. 중복 적용 여부와 최종 금액은 상담 시 확인해 드립니다.</p>
+      </aside>
     </div>
   </section>
 
