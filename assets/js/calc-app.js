@@ -111,7 +111,7 @@
     extId: 'std', extCost: 0, extName: '', wheelId: 'std', wheelCost: 0, wheelName: '',
     opts: [],
     region: '경기', bondRate: 8, bondAuto: true, bondDisc: 13, etc: 80000, regInclude: true,
-    downPct: 20, months: 36, balloonPct: 30, rate: 5.5, resid: 45,
+    downPct: 20, downTaxIncl: false, months: 36, balloonPct: 30, rate: 5.5, resid: 45,
     rateMbf: 5.58, rateKb: 6.95, showRate: true,
     kbKm: 20000, kbResidMode: 'normal', kbResidPct: null, kbResidManual: false, kbPrepayPct: 0,
     kbLeaseFee: 0, kbUserTitle: false,
@@ -149,6 +149,29 @@
   function round1(n) { return Math.round(n * 10) / 10; }
   function round2(n) { return Math.round(n * 100) / 100; }
   function pctText(p) { return (Math.round(p * 10) / 10).toFixed(1) + '%'; }
+  function fmtPct(p) { return String(Math.round((Number(p) || 0) * 100) / 100); }
+  function fmtManInput(wonAmt) {
+    var m = Math.round((Number(wonAmt) || 0) / 1000) / 10;
+    var q = String(m).split('.');
+    var out = group(parseInt(q[0], 10) || 0);
+    return q.length > 1 ? out + '.' + q[1] : out;
+  }
+  function parseManInput(str) {
+    var s = String(str || '').replace(/,/g, '').trim();
+    if (!s) return 0;
+    var v = parseFloat(s);
+    return isNaN(v) ? 0 : Math.max(0, v);
+  }
+  function formatManInput(raw) {
+    var c = String(raw || '').replace(/[^0-9.]/g, '');
+    var dot = c.indexOf('.');
+    if (dot >= 0) c = c.slice(0, dot + 1) + c.slice(dot + 1).replace(/\./g, '');
+    var parts = c.split('.');
+    var ip = parts[0].replace(/^0+(?=\d)/, '');
+    var out = ip ? group(parseInt(ip, 10)) : (dot >= 0 ? '0' : '');
+    if (parts.length > 1) out += '.' + parts[1].slice(0, 1);
+    return out;
+  }
   function rateShown() { return S.showRate !== false; }
 
   /* ---------------- MBF 금리 모델 (12월 인피니트 실측 기반) ---------------- */
@@ -337,7 +360,7 @@
         return '무이자 0.00% 자동 적용 (' + cond + ')';
       }
       if (!okTerm) return cond + ' 선택 시 무이자 0.00% · 지금 ' + months + '개월';
-      return cond + ' 선택 시 무이자 0.00% · 지금 선수금 ' + down + '%';
+      return cond + ' 선택 시 무이자 0.00% · 지금 선수금 ' + fmtPct(down) + '%';
     }
     if (t.ifr) {
       var parts = carParts(t, s);
@@ -892,22 +915,22 @@
       var kb = S.pay === 'op' ? calcKbLease(t, S) : (S.pay === 'defer' ? calcKbDefer(t, S) : calcKbLoan(t, S, S.pay));
       L.push('');
       if (S.pay === 'inst') {
-        L.push('· 할부 ' + S.months + '개월 / 선수금 ' + S.downPct + '% (' + won(mbf.down) + '원) 기준');
+        L.push('· 할부 ' + S.months + '개월 / 선수금 ' + fmtPct(S.downPct) + '% (' + won(mbf.down) + '원) 기준');
         L.push('· [MBF] ' + (rs ? (mbf.rate < 0.005 ? '무이자 0%' : '연 ' + mbf.rate.toFixed(2) + '%') + ' → ' : '') + '월 약 ' + won(Math.round(mbf.monthly / 10) * 10) + '원 / 총 납입 ' + won(Math.round(mbf.payTotal)) + '원');
         if (kb.ok) L.push('· [KB캐피탈] ' + (rs ? '연 ' + kb.rate.toFixed(2) + '% → ' : '') + '월 ' + won(Math.round(kb.monthly)) + '원 / 총 납입 ' + won(Math.round(kb.payTotal)) + '원');
         else L.push('· [KB캐피탈] 조건 확인 필요 — ' + kb.why);
       } else if (S.pay === 'defer') {
-        L.push('· 유예할부 ' + S.months + '개월 / 선수금 ' + S.downPct + '% (' + won(mbf.down) + '원) / 유예금 ' + S.balloonPct + '% 기준');
+        L.push('· 유예할부 ' + S.months + '개월 / 선수금 ' + fmtPct(S.downPct) + '% (' + won(mbf.down) + '원) / 유예금 ' + S.balloonPct + '% 기준');
         L.push('· [MBF] ' + (rs ? '연 ' + mbf.rate.toFixed(2) + '% → ' : '') + '월 약 ' + won(Math.round(mbf.monthly / 10) * 10) + '원 / 만기 유예금 ' + won(mbf.balloon) + '원');
         if (kb.ok) L.push('· [KB캐피탈] ' + (rs ? '연 ' + kb.rate.toFixed(2) + '% → ' : '') + '월 ' + won(Math.round(kb.monthly)) + '원 / 만기 유예금 ' + won(kb.balloon) + '원');
         else L.push('· [KB캐피탈] 조건 확인 필요 — ' + kb.why);
       } else if (S.pay === 'fl') {
-        L.push('· 금융리스 ' + S.months + '개월 / 선수금 ' + S.downPct + '% (' + won(mbf.down) + '원) 기준');
+        L.push('· 금융리스 ' + S.months + '개월 / 선수금 ' + fmtPct(S.downPct) + '% (' + won(mbf.down) + '원) 기준');
         L.push('· [MBF] ' + (rs ? '연 ' + mbf.rate.toFixed(2) + '% → ' : '') + '월 약 ' + won(Math.round(mbf.monthly / 10) * 10) + '원 / 총 납입 ' + won(Math.round(mbf.payTotal)) + '원');
         if (kb.ok) L.push('· [KB캐피탈] ' + (rs ? '연 ' + kb.rate.toFixed(2) + '% → ' : '') + '월 ' + won(Math.round(kb.monthly)) + '원 / 총 납입 ' + won(Math.round(kb.payTotal)) + '원 (인지세 포함)');
         else L.push('· [KB캐피탈] 조건 확인 필요 — ' + kb.why);
       } else if (S.pay === 'op') {
-        L.push('· 운용리스 ' + S.months + '개월 / 연 ' + (S.mbfKm / 10000) + '만km / 보증금 ' + S.downPct + '% 기준');
+        L.push('· 운용리스 ' + S.months + '개월 / 연 ' + (S.mbfKm / 10000) + '만km / 보증금 ' + fmtPct(S.downPct) + '% 기준');
         L.push('· [MBF] 보증금 ' + won(mbf.down) + '원 / 잔가 ' + mbf.residPct + '% (' + won(mbf.residual) + '원)' + (rs ? ' / 연 ' + S.rateMbf.toFixed(2) + '%' : '') + ' → 월 약 ' + won(Math.round(mbf.monthly / 10) * 10) + '원 (CP ' + mbf.pkgPct + '% ' + won(mbf.cp) + '원 별도)');
         if (kb.ok) {
           L.push('· [KB캐피탈] 보증금 ' + won(kb.down) + '원 / 잔가 ' + (Math.round(kb.residRate * 100) / 100) + '% (' + won(kb.residual) + '원)' + (rs ? ' / 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kb.monthly)) + '원' + (S.kbPrepayPct ? ' / 선납 ' + won(kb.prepay) + '원' : ''));
@@ -938,7 +961,8 @@
       'regionSel', 'bondRate', 'bondDesc', 'bondAmt', 'discDown', 'discUp', 'discTxt', 'etcInput',
       'regAmt', 'regSw', 'docBtn', 'qsheet', 'docWrap', 'docStatus', 'docSave', 'docCopy',
       'totalNum', 'gauge', 'lgCar', 'lgTax', 'lgFee', 'discSum', 'discSumVal', 'discSumPct',
-      'paySeg2', 'finCashNote', 'finBody', 'downLabel', 'downTxt', 'downAmt', 'downRange', 'monthSeg', 'monthNote',
+      'paySeg2', 'finCashNote', 'finBody', 'downLabel', 'downTxt', 'downAmt', 'downRange', 'downAmtLabel', 'downAmtInput',
+      'downQuickChips', 'downTaxSw', 'downTaxLbl', 'downTotalNote', 'monthSeg', 'monthNote',
       'rateShowSw', 'barTotal', 'copyBtn', 'copyBtn2', 'sheet', 'quoteText', 'copyStatus', 'copyAgain', 'toast',
       'instBlock', 'leaseBlock', 'cardMbf', 'cardKb',
       'mbfName', 'kbName', 'mbfMonthly', 'mbfRateChip', 'mbfTermChip', 'mbfCar', 'mbfL2', 'mbfL2v', 'mbfL3', 'mbfL3v',
@@ -948,7 +972,7 @@
       'rateFixedTag', 'freeBtn', 'kbRateBlock', 'kbRateTxt', 'kbRateSrc',
       'balloonBlock', 'balloonRange', 'balloonTxt', 'balloonAmt',
       'mbfLeaseBlock', 'mbfKmChips', 'mbfPkgChips', 'mbfResidTxt', 'mbfResidRange', 'mbfResidNote',
-      'kbLeaseBlock', 'kbKmChips', 'kbResidInfo', 'kbResidModeChips', 'kbResidInput', 'kbPrepayInput',
+      'kbLeaseBlock', 'kbKmChips', 'kbResidInfo', 'kbResidModeChips', 'kbResidInput', 'kbPrepayInput', 'kbPrepayAmtInput', 'kbPrepayNote',
       'kbResidTable', 'kbResidNote', 'kbFeeVal', 'kbFeeInput', 'kbFeeGrid', 'kbFeeNote', 'kbFeeMaxTxt', 'kbLeaseMsg',
       'mbfBasis', 'kbBasis', 'mbfCond', 'kbCond', 'kbFeeQuick', 'kbFeeToggle', 'totalBasis'
     ].forEach(function (id) { el[id] = $(id); });
@@ -1493,7 +1517,12 @@
     if (document.activeElement !== el.kbResidInput) {
       el.kbResidInput.value = curRate == null ? '' : String(Math.round(curRate * 1000) / 10);
     }
-    if (document.activeElement !== el.kbPrepayInput) el.kbPrepayInput.value = String(S.kbPrepayPct || 0);
+    if (document.activeElement !== el.kbPrepayInput) el.kbPrepayInput.value = fmtPct(S.kbPrepayPct || 0);
+    if (el.kbPrepayAmtInput) {
+      var preWon = ceilTo(bp.f * (S.kbPrepayPct || 0) / 100, 1000);
+      if (document.activeElement !== el.kbPrepayAmtInput) el.kbPrepayAmtInput.value = (S.kbPrepayPct ? fmtManInput(preWon) : '');
+      if (el.kbPrepayNote) el.kbPrepayNote.textContent = 'KB 차량판매금액 ' + won(bp.f) + '원 기준 순수 선납 ' + won(preWon) + '원 (' + fmtPct(S.kbPrepayPct || 0) + '%) · 금액 입력 시 % 자동 환산 · 최대 90%';
+    }
     if (document.activeElement !== el.kbFeeInput) el.kbFeeInput.value = String(Math.round((S.kbLeaseFee || 0) * 10) / 10);
 
     var h = '<tr><th>연 주행</th><th>일반 최대</th><th>고잔가 (별도 상품)</th></tr>';
@@ -1519,6 +1548,78 @@
     el.kbFeeMaxTxt = $('kbFeeMaxTxt');
   }
 
+  var DOWN_QUICK = [1000, 3000, 5000, 7000];
+  var MAX_DOWN_PCT = 90;
+  var downQuickBuilt = false;
+  function buildDownQuick() {
+    if (!el.downQuickChips || downQuickBuilt) return;
+    el.downQuickChips.innerHTML = DOWN_QUICK.map(function (v) {
+      return '<button type="button" data-downman="' + v + '">' + group(v) + '만</button>';
+    }).join('') + '<button type="button" data-downman="reset" class="reset">초기화</button>';
+    downQuickBuilt = true;
+  }
+  function renderDownAmount(t, parts, downBase, downWon) {
+    if (!el.downAmtInput) return;
+    var isOp = S.pay === 'op';
+    var what = isOp ? '보증금' : '선수금';
+    buildDownQuick();
+    el.downAmtInput.disabled = !t;
+    if (el.downTaxSw) {
+      el.downTaxSw.disabled = !t;
+      el.downTaxSw.classList.toggle('on', !!S.downTaxIncl);
+      el.downTaxSw.setAttribute('aria-checked', S.downTaxIncl ? 'true' : 'false');
+    }
+    if (el.downAmtLabel) el.downAmtLabel.textContent = what + ' 금액 직접입력';
+    var c = t ? calc(t, S) : null;
+    var regNow = c ? c.reg : 0;
+    var totalInitWon = downWon + regNow;
+    var shownWon = S.downTaxIncl ? totalInitWon : downWon;
+    if (document.activeElement !== el.downAmtInput) el.downAmtInput.value = t ? fmtManInput(shownWon) : '';
+    if (el.downQuickChips && el.downQuickChips.children.length) {
+      Array.prototype.forEach.call(el.downQuickChips.children, function (b) {
+        var v = b.getAttribute('data-downman');
+        if (v === 'reset') { b.classList.remove('on'); return; }
+        b.classList.toggle('on', !!t && Math.abs(parseFloat(v) - shownWon / 10000) < 0.01);
+      });
+    }
+    if (el.downTotalNote) {
+      if (!t) {
+        el.downTotalNote.textContent = '차종을 선택하면 차량가 기준으로 %가 자동 환산됩니다.';
+      } else if (S.downTaxIncl) {
+        el.downTotalNote.innerHTML = '세금·공채·부대비용 포함 금액으로 입력 중 — 순수 ' + what + ' ' + won(downWon) + '원 (' + fmtPct(S.downPct) + '%, 등록비 ' + won(regNow) + '원 제외)<br>세금·공채·부대 포함 총 초기비용: <b>' + won(totalInitWon) + '원</b> · 기준 차량가 ' + won(downBase) + '원';
+      } else {
+        el.downTotalNote.innerHTML = '순수 ' + what + ' 기준 (' + fmtPct(S.downPct) + '%) · 기준 차량가 ' + won(downBase) + '원 (최대 ' + MAX_DOWN_PCT + '%)<br>세금·공채·부대 포함 총 초기비용: <b>' + won(totalInitWon) + '원</b> (등록비 ' + won(regNow) + '원 포함)';
+      }
+    }
+  }
+  function applyDownAmount(manwon) {
+    var t = trimById(S.trimId);
+    if (!t) return;
+    var parts = carParts(t, S);
+    var basis = S.pay === 'op' ? parts.spec : parts.carMbf;
+    if (!(basis > 0)) return;
+    var amt = Math.max(0, (Number(manwon) || 0) * 10000);
+    if (S.downTaxIncl) {
+      var c = calc(t, S);
+      amt = Math.max(0, amt - (c ? c.reg : 0));
+    }
+    var pct = Math.max(0, Math.min(MAX_DOWN_PCT, amt / basis * 100));
+    S.downPct = Math.round(pct * 1e6) / 1e6;
+    save('down', S.downPct);
+    syncMbfRate();
+    render();
+  }
+  function applyKbPrepayAmount(manwon) {
+    var t = trimById(S.trimId);
+    if (!t) return;
+    var bp = kbBaseParts(t, S);
+    if (!(bp.f > 0)) return;
+    var pct = Math.max(0, Math.min(90, Math.max(0, (Number(manwon) || 0) * 10000 / bp.f * 100)));
+    S.kbPrepayPct = Math.round(pct * 1e6) / 1e6;
+    save('kbPrepayPct', S.kbPrepayPct);
+    render();
+  }
+
   function renderFinance(t) {
     var pay = S.pay, isCash = pay === 'cash', rsF = rateShown();
     el.finCashNote.hidden = !isCash;
@@ -1538,7 +1639,7 @@
     el.downLabel.textContent = pay === 'op' ? '보증금' : '선수금(초기 납입)';
     el.downRange.value = String(S.downPct);
     setFill(el.downRange);
-    el.downTxt.textContent = S.downPct + '%';
+    el.downTxt.textContent = fmtPct(S.downPct) + '%';
     Array.prototype.forEach.call(el.monthSeg.children, function (b) {
       b.classList.toggle('on', parseInt(b.getAttribute('data-m'), 10) === S.months);
     });
@@ -1553,7 +1654,10 @@
       el.balloonTxt.textContent = S.balloonPct + '%';
       el.balloonAmt.textContent = parts ? (won(Math.round(parts.carMbf * S.balloonPct / 100)) + '원') : '—';
     }
-    el.downAmt.textContent = parts ? (won(Math.round((pay === 'op' ? parts.spec : parts.carMbf) * S.downPct / 100)) + '원') : '—';
+    var downBase = parts ? (pay === 'op' ? parts.spec : parts.carMbf) : 0;
+    var downWon = parts ? Math.round(downBase * S.downPct / 100) : 0;
+    el.downAmt.textContent = parts ? (won(downWon) + '원') : '—';
+    renderDownAmount(t, parts, downBase, downWon);
 
     el.mbfName.textContent = L.mbf; el.kbName.textContent = L.kb;
     el.mbfTermChip.textContent = S.months; el.kbTermChip.textContent = S.months;
@@ -2233,6 +2337,40 @@
       syncMbfRate();
       render();
     });
+    if (el.downAmtInput) {
+      el.downAmtInput.addEventListener('input', function () {
+        var f = formatManInput(el.downAmtInput.value);
+        if (f !== el.downAmtInput.value) el.downAmtInput.value = f;
+        applyDownAmount(parseManInput(f));
+      });
+      el.downAmtInput.addEventListener('focus', function () {
+        setTimeout(function () { try { el.downAmtInput.select(); } catch (e) {} }, 0);
+      });
+      el.downAmtInput.addEventListener('blur', function () { render(); });
+    }
+    if (el.downQuickChips) el.downQuickChips.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-downman]');
+      if (!b) return;
+      var v = b.getAttribute('data-downman');
+      if (v === 'reset') {
+        S.downPct = 0;
+        save('down', S.downPct);
+        syncMbfRate();
+        render();
+        toast((S.pay === 'op' ? '보증금' : '선수금') + ' 0%로 초기화했습니다');
+        return;
+      }
+      applyDownAmount(parseFloat(v) || 0);
+    });
+    if (el.downTaxSw) el.downTaxSw.addEventListener('click', function () {
+      if (el.downTaxSw.disabled) return;
+      S.downTaxIncl = !S.downTaxIncl;
+      save('downTaxIncl', S.downTaxIncl);
+      render();
+    });
+    if (el.downTaxLbl) el.downTaxLbl.addEventListener('click', function () {
+      if (el.downTaxSw && !el.downTaxSw.disabled) el.downTaxSw.click();
+    });
     if (el.freeBtn) {
       el.freeBtn.addEventListener('click', function () {
         var t = trimById(S.trimId);
@@ -2244,7 +2382,7 @@
         save('months', S.months);
         syncMbfRate();
         render();
-        toast('선수금 ' + S.downPct + '% · ' + S.months + '개월로 맞췄습니다');
+        toast('선수금 ' + fmtPct(S.downPct) + '% · ' + S.months + '개월로 맞췄습니다');
       });
     }
     el.monthSeg.addEventListener('click', function (ev) {
@@ -2339,6 +2477,17 @@
       save('kbPrepayPct', S.kbPrepayPct);
       render();
     });
+    if (el.kbPrepayAmtInput) {
+      el.kbPrepayAmtInput.addEventListener('input', function () {
+        var f = formatManInput(el.kbPrepayAmtInput.value);
+        if (f !== el.kbPrepayAmtInput.value) el.kbPrepayAmtInput.value = f;
+        applyKbPrepayAmount(parseManInput(f));
+      });
+      el.kbPrepayAmtInput.addEventListener('focus', function () {
+        setTimeout(function () { try { el.kbPrepayAmtInput.select(); } catch (e) {} }, 0);
+      });
+      el.kbPrepayAmtInput.addEventListener('blur', function () { render(); });
+    }
     if (el.kbFeeInput) el.kbFeeInput.addEventListener('input', function () {
       var v = parseFloat(el.kbFeeInput.value);
       S.kbLeaseFee = isNaN(v) ? 0 : Math.max(0, Math.min(12, Math.round(v * 10) / 10));
@@ -2672,22 +2821,22 @@
       var mbf = calcMbfFin(t, S, S.pay);
       var kbx = S.pay === 'op' ? calcKbLease(t, S) : (S.pay === 'defer' ? calcKbDefer(t, S) : calcKbLoan(t, S, S.pay));
       if (S.pay === 'inst') {
-        fin.push({ k: 'MBF 할부', t: S.months + '개월 · 선수금 ' + S.downPct + '%(' + won(mbf.down) + '원)' + (rs ? ' · ' + (mbf.rate < 0.005 ? '무이자 0.00%' : '연 ' + mbf.rate.toFixed(2) + '%') : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원' });
-        if (kbx.ok) fin.push({ k: 'KB캐피탈 할부', t: S.months + '개월 · 선수금 ' + S.downPct + '%' + (rs ? ' · 연 ' + kbx.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kbx.monthly)) + '원' });
+        fin.push({ k: 'MBF 할부', t: S.months + '개월 · 선수금 ' + fmtPct(S.downPct) + '%(' + won(mbf.down) + '원)' + (rs ? ' · ' + (mbf.rate < 0.005 ? '무이자 0.00%' : '연 ' + mbf.rate.toFixed(2) + '%') : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원' });
+        if (kbx.ok) fin.push({ k: 'KB캐피탈 할부', t: S.months + '개월 · 선수금 ' + fmtPct(S.downPct) + '%' + (rs ? ' · 연 ' + kbx.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kbx.monthly)) + '원' });
         else fin.push({ k: 'KB캐피탈 할부', t: '조건 확인 필요 — ' + kbx.why });
         fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbx.ok ? won(Math.round(kbx.payTotal)) + '원' : '—') + ' (취급수수료 별도 · 심사 결과에 따라 달라짐)' });
       } else if (S.pay === 'defer') {
-        fin.push({ k: 'MBF 유예할부', t: S.months + '개월 · 선수금 ' + S.downPct + '%(' + won(mbf.down) + '원) · 유예금 ' + S.balloonPct + '%(' + won(mbf.balloon) + '원)' + (rs ? ' · 연 ' + mbf.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원' });
+        fin.push({ k: 'MBF 유예할부', t: S.months + '개월 · 선수금 ' + fmtPct(S.downPct) + '%(' + won(mbf.down) + '원) · 유예금 ' + S.balloonPct + '%(' + won(mbf.balloon) + '원)' + (rs ? ' · 연 ' + mbf.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원' });
         if (kbx.ok) fin.push({ k: 'KB캐피탈 유예할부', t: S.months + '개월 · 유예금 ' + won(kbx.balloon) + '원' + (rs ? ' · 연 ' + kbx.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kbx.monthly)) + '원' });
         else fin.push({ k: 'KB캐피탈 유예할부', t: '조건 확인 필요 — ' + kbx.why });
         fin.push({ k: '만기 유예금', t: 'MBF ' + won(mbf.balloon) + '원 / KB ' + (kbx.ok ? won(kbx.balloon) + '원' : '—') + ' (만기 일시상환)' });
       } else if (S.pay === 'fl') {
-        fin.push({ k: 'MBF 금융리스', t: S.months + '개월 · 선수금 ' + S.downPct + '%(' + won(mbf.down) + '원)' + (rs ? ' · 연 ' + mbf.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원' });
-        if (kbx.ok) fin.push({ k: 'KB캐피탈 금융리스', t: S.months + '개월 · 선수금 ' + S.downPct + '%' + (rs ? ' · 연 ' + kbx.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kbx.monthly)) + '원' });
+        fin.push({ k: 'MBF 금융리스', t: S.months + '개월 · 선수금 ' + fmtPct(S.downPct) + '%(' + won(mbf.down) + '원)' + (rs ? ' · 연 ' + mbf.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원' });
+        if (kbx.ok) fin.push({ k: 'KB캐피탈 금융리스', t: S.months + '개월 · 선수금 ' + fmtPct(S.downPct) + '%' + (rs ? ' · 연 ' + kbx.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kbx.monthly)) + '원' });
         else fin.push({ k: 'KB캐피탈 금융리스', t: '조건 확인 필요 — ' + kbx.why });
         fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbx.ok ? won(Math.round(kbx.payTotal)) + '원' : '—') });
       } else if (S.pay === 'op') {
-        fin.push({ k: 'MBF 운용리스', t: S.months + '개월 · 연 ' + (S.mbfKm / 10000) + '만km · 보증금 ' + S.downPct + '%(' + won(mbf.down) + '원) · 잔가 ' + mbf.residPct + '%(' + won(mbf.residual) + '원)' + (rs ? ' · 연 ' + S.rateMbf.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원 (CP ' + mbf.pkgPct + '% 별도)' });
+        fin.push({ k: 'MBF 운용리스', t: S.months + '개월 · 연 ' + (S.mbfKm / 10000) + '만km · 보증금 ' + fmtPct(S.downPct) + '%(' + won(mbf.down) + '원) · 잔가 ' + mbf.residPct + '%(' + won(mbf.residual) + '원)' + (rs ? ' · 연 ' + S.rateMbf.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원 (CP ' + mbf.pkgPct + '% 별도)' });
         if (kbx.ok) fin.push({ k: 'KB캐피탈 운용리스', t: S.months + '개월 · 연 ' + (S.kbKm / 10000) + '만km · 보증금 ' + won(kbx.down) + '원 · 잔가 ' + (Math.round(kbx.residRate * 100) / 100) + '%(' + won(kbx.residual) + '원)' + (rs ? ' · 고객금리(TR) ' + kbx.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kbx.monthly)) + '원' });
         else fin.push({ k: 'KB캐피탈 운용리스', t: '조건 확인 필요 — ' + kbx.why });
         fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbx.ok ? won(Math.round(kbx.payTotal)) + '원' : '—') + ' (보증금 제외 · 취득세·등록비 별도)' });
@@ -3010,6 +3159,7 @@
     S.etc = load('etc', 80000);
     S.regInclude = load('regInclude', true);
     S.downPct = load('down', 20);
+    S.downTaxIncl = load('downTaxIncl', false) === true;
     S.months = load('months', 36);
     if ([12, 24, 36, 48, 60].indexOf(Number(S.months)) < 0) S.months = 36;
     S.months = Number(S.months);
@@ -3096,6 +3246,7 @@
   // test hook
   window.__QC = { calc: calc, calcKb: calcKb, calcMbfFin: calcMbfFin, calcKbLoan: calcKbLoan, calcKbDefer: calcKbDefer, calcKbLease: calcKbLease,
     kbEntryFor: kbEntryFor, kbTableRate: kbTableRate, kbHighRate: kbHighRate, kbBaseParts: kbBaseParts, kbCmMaxPctFor: kbCmMaxPctFor,
+    applyDownAmount: applyDownAmount, applyKbPrepayAmount: applyKbPrepayAmount, parseManInput: parseManInput, formatManInput: formatManInput, fmtPct: fmtPct, fmtManInput: fmtManInput,
     quoteText: quoteText, quoteModel: quoteModel, docHTML: docHTML, docText: docText, drawDoc: drawDoc, state: S, govEligible: govEligible,
     chipsFor: chipsFor, annuity: annuity, mbfRateFor: mbfRateFor, freeInterestFor: freeInterestFor, rateNoteFor: rateNoteFor, data: DATA,
     seatOptionsFor: seatOptionsFor, seatKeyFor: seatKeyFor, matchSeatByText: matchSeatByText, extOptionsFor: extOptionsFor, wheelOptionsFor: wheelOptionsFor,

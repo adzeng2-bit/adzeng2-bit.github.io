@@ -370,6 +370,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .mini-inrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;font-size:11.5px;color:var(--dim)}
 .mini-inrow .inwrap{padding:5px 8px}
 .mini-inrow .inwrap input{width:64px;font-size:12px}
+.mini-inrow .inwrap input#kbPrepayAmtInput{width:78px}
+.down-quick{margin-top:6px}
+.down-lbl{flex:1;min-width:0}
+.down-note{margin-top:5px;font-size:10.5px;color:var(--dim-2);line-height:1.45}
+.down-note b{color:#D8DBDE;font-weight:600}
+#downTaxSw{flex:0 0 auto}
 .kmsg{margin:6px 0 0;font-size:10.5px;color:var(--dim-2);line-height:1.45}
 .kmsg.warn{color:#E8CFA0}
 
@@ -646,7 +652,17 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 
       <div class="block" style="margin-top:0">
         <div class="block-head"><p class="rl" id="downLabel">선수금</p><div class="block-val"><span class="num" id="downTxt">0%</span><span class="sub num" id="downAmt">0원</span></div></div>
-        <input type="range" id="downRange" min="0" max="80" step="5" value="20" aria-label="선수금 비율">
+        <input type="range" id="downRange" min="0" max="90" step="1" value="20" aria-label="선수금 비율">
+        <div class="inrow" style="margin-top:6px">
+          <label for="downAmtInput" id="downAmtLabel">선수금 금액 직접입력</label>
+          <span class="inwrap"><input id="downAmtInput" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">만원</span></span>
+        </div>
+        <div class="chips mini down-quick" id="downQuickChips"></div>
+        <div class="inrow" style="margin-top:2px">
+          <span id="downTaxLbl" class="down-lbl">세금·공채·부대비용 포함 금액으로 입력</span>
+          <button class="sw" id="downTaxSw" type="button" role="switch" aria-checked="false" aria-label="세금·공채·부대비용 포함 금액으로 입력"></button>
+        </div>
+        <p class="rs down-note" id="downTotalNote"></p>
       </div>
 
       <div class="block" id="balloonBlock" hidden>
@@ -753,6 +769,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
         </div>
         <div class="mini-inrow" style="margin-top:8px"><span>적용 잔가율</span><span class="inwrap"><input id="kbResidInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1"><span class="unit">%</span></span></div>
         <div class="mini-inrow"><span>선납리스료</span><span class="inwrap"><input id="kbPrepayInput" class="num" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="0"><span class="unit">%</span></span></div>
+        <div class="mini-inrow"><span>선납리스료 금액</span><span class="inwrap"><input id="kbPrepayAmtInput" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">만원</span></span></div>
+        <p class="rs" id="kbPrepayNote" style="margin-top:3px"></p>
         <table class="ktable" id="kbResidTable" aria-label="주행거리별 최대 잔가"></table>
         <p class="rs" id="kbResidNote">KB 견적표 잔가표(할인 후 차량판매금액 기준). 고잔가는 연 2만km 이하 별도 상품입니다.</p>
 
@@ -846,8 +864,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="assets/js/calc-data.js?v=20261222a"></script>
-<script src="assets/js/kb-data.js?v=20261222a"></script>
-<script src="assets/js/calc-app.js?v=20261222a"></script>
+<script src="assets/js/calc-data.js?v=20261222b"></script>
+<script src="assets/js/kb-data.js?v=20261222b"></script>
+<script src="assets/js/calc-app.js?v=20261222b"></script>
 </body>
 </html>
