@@ -339,6 +339,30 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .doc-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin-top:8px;padding-top:6px;border-top:1px solid #E2DFD8;font-size:7.5px;color:#6E7075}
 .doc-foot span:first-child{font-weight:600;color:#3C3E41}
 .doc-foot span:last-child{font-weight:600;color:#232426}
+/* ---------- v20261223a : MBF · KB캐피탈 단독 꽉찬 견적서 ---------- */
+.doc-single{padding:18px 14px 12px}
+.doc-sub2{margin-top:5px;font-size:9.5px;color:#6E7075;line-height:1.45}
+.doc-sub2 b{color:#232426;font-weight:600}
+.doc-sect{margin-top:12px;background:#FBF3D9;border-top:1px solid #E3C55B;border-bottom:1px solid #E3C55B;padding:6px 8px;font-size:11.5px;font-weight:800;color:#1B1C1D;letter-spacing:.01em}
+.doc-single-t{margin-top:0}
+.doc-single-t td{padding:5px 6px;font-size:11.5px}
+.doc-single-t td.n{font-size:11.5px}
+.doc-single-t tr.final td{font-size:12.5px;padding:7px 6px}
+.doc-single-t tr.final td.n{font-size:15px}
+.doc-rowsub{display:block;font-size:8px;font-weight:500;color:#8A8C90;line-height:1.35}
+.doc-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:7px;background:#FFF7D6;border-top:1.5px solid #1B1C1D;border-bottom:1.5px solid #1B1C1D;padding:8px 8px}
+.doc-total span{font-size:12px;font-weight:800;color:#1B1C1D}
+.doc-total b{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:800;color:#17181A;letter-spacing:-.03em;white-space:nowrap}
+.doc-hero{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:#FBF3D9;border-top:2px solid #1B1C1D;border-bottom:2px solid #1B1C1D;padding:11px 9px}
+.doc-hero span{font-size:14px;font-weight:800;color:#1B1C1D;white-space:nowrap}
+.doc-hero b{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:800;color:#B03A2E;letter-spacing:-.03em;white-space:nowrap}
+.doc-hero b i{font-style:normal;font-size:13px;margin-left:2px}
+.doc-mat{margin-top:8px;background:#FAF7EC;border:1px solid #ECE7D8;border-radius:7px;padding:7px 9px;font-size:9.5px;line-height:1.5;color:#3C3E41}
+.doc-mat b{font-weight:800;color:#1B1C1D;margin-right:6px}
+.doc-warn{margin-top:8px;background:#FBEAE8;border:1px solid #E8B4AC;border-radius:7px;padding:9px;font-size:10px;font-weight:700;color:#B03A2E;line-height:1.5}
+.doc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+.doc-tabs button{border:1px solid var(--line-2);background:#0A0B0C;color:var(--dim);border-radius:10px;padding:11px 8px;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:-.01em}
+.doc-tabs button.on{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold)}
 .btn-mini{flex:0 0 auto;border:1px solid var(--line-2);background:none;color:var(--ink);border-radius:12px;padding:13px 13px;font-family:inherit;font-size:12.5px;font-weight:600}
 
 
@@ -813,7 +837,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <li><b>전기차</b> — CLA·GLC electric·GLB 250+ electric 취득세 140만원 감면(GLB 250+ electric은 2026.12.18 등재). 12월 계약분 CLA 200·250+ electric, GLB 250+ electric은 MBK 지원금 100만원.</li>
       <li><b>MY27 E 300 10% · GLC 300 11%</b>는 재고 전체 적용, 전시차는 +1% 추가. MY27 S-Class는 재구매 고객 취득세 지원 +4%·트레이드인 +3%.</li>
       <li><b>등록비</b> — 취득세는 <b>차량가 ÷ 1.1</b>(VAT 제외)의 7%로 잡습니다. 공채는 지역 매입률(경기 8%·서울 12% 등)을 곱해 5,000원 단위 절사, 그 공채를 13%에 되팔 때의 손실이 <b>공채 할인 매도</b>입니다. 기본 부대비용 8만원.</li>
-      <li><b>고객 견적서</b> — 고객명·외장·시트를 넣으면 하단 <b>견적서</b> 버튼에서 KB 노란 테두리 표 형식 견적서(차량·할인 내역 / 세금·부대비용 / 금융·월 납입 조건)로 바로 나오고, 이미지 저장이나 텍스트 복사로 보낼 수 있습니다.</li>
+      <li><b>고객 견적서</b> — 고객명·외장·시트를 넣으면 하단 <b>견적서</b> 버튼에서 KB 노란 테두리 표 형식 견적서가 나옵니다. 할부·리스는 <b>MBF 견적서</b>·<b>KB 견적서</b> 탭으로 바꿔 보고 각각 이미지로 저장할 수 있고, 현금은 단독 견적서 한 장입니다.</li>
       <li><b>MBF 운용리스 잔가</b> — 12월 인피니트 잔가표(트림별 24·36·48·60개월 × 연 1·2·3만km)를 그대로 자동 적용합니다. 차종마다 다르고(60개월·2만km 기준 E 200 43% · GLC 300 40% · S 450 42% · G 450 d 41% · V 300 d 45% · EQE 350+ SUV 35% · AMG G 63 42%), 잔가표가 없는 일부 25MY·단종 트림은 같은 플랫폼 최근 연식 값으로 추정합니다. 슬라이더로 직접 고치면 그 값이 우선합니다.</li>
       <li class="rate-only"><b>MBF 금리</b> — 판매왕(2026-12-16 추출) 실측 기준입니다. <b>할부</b>는 트림별 기준금리·지원금으로 대출금액에 따라 자동 계산되고, <b>운용리스</b>는 패키지 A/B/C·기간·주행거리별 금리를 그대로 적용합니다(기간·선수금·보증금을 바꾸면 금리도 따라 움직임). <b>유예할부(MB-SURE)</b>는 12월 MBF 프로모션 요약표의 60개월·선수금 30% 금리에 기간·선수금 보정을 적용하고, <b>금융리스</b>는 판매왕에 금리 데이터가 없어 할부 금리 기준입니다. 판매왕에 없는 트림은 기존 12월 금리표 기준이며, 무이자 조건을 채우면 0%가 됩니다. 금리는 조정할 수 없습니다.</li>
       <li class="rate-only"><b>KB캐피탈</b> — 12월 견적표(ver 26.12.04) 운영기준 IRR 6.20% · 운용리스 제휴수수료 0.55% · 할부·금융리스 0.44%+0.15%. 운용리스는 차종별 잔가표(일반/고잔가·주행거리)를 자동 적용하고 고객 금리(TR)를 산출합니다. KB로 진행하면 <b>MBF 금융할인은 빠지고 현금·추가 할인만</b> 적용됩니다.</li>
@@ -862,17 +886,25 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <span class="status" id="docStatus"></span>
       <button class="x" type="button" data-close>닫기</button>
     </div>
+    <div class="doc-tabs" id="docTabs" hidden>
+      <button type="button" data-docprov="mbf" class="on">MBF 견적서</button>
+      <button type="button" data-docprov="kb">KB 견적서</button>
+    </div>
     <div class="docwrap" id="docWrap"></div>
     <div class="sheet-actions">
-      <a class="solid" id="docSave" href="#" download>이미지 저장</a>
+      <a class="solid" id="docSaveMbf" href="#" download>MBF 이미지 저장</a>
+      <a class="solid" id="docSaveKb" href="#" download>KB 이미지 저장</a>
+      <a class="solid" id="docSaveCash" href="#" download hidden>이미지 저장</a>
+    </div>
+    <div class="sheet-actions">
       <button id="docCopy" type="button">텍스트 복사</button>
     </div>
-    <p class="hint">이미지는 저장 후 공유·카카오톡으로 바로 보낼 수 있습니다.</p>
+    <p class="hint">MBF · KB 견적서를 각각 저장해 보내고, 텍스트 복사로 현재 탭 내용을 보낼 수 있습니다.</p>
   </div>
 </div>
 
 <script src="assets/js/calc-data.js?v=20261222c"></script>
 <script src="assets/js/kb-data.js?v=20261222c"></script>
-<script src="assets/js/calc-app.js?v=20261222c"></script>
+<script src="assets/js/calc-app.js?v=20261223a"></script>
 </body>
 </html>
