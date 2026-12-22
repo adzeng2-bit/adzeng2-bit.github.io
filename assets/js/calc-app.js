@@ -24,7 +24,10 @@
   var SHOP = { site: 'HS효성더클래스 분당정자 전시장', team: '영업2팀', hall: '분당정자 전시장', rep: '임정빈 차장' };
   /* ---------------- 지방 공채(지역개발채권) 매입률 · 2026년 비사업용 승용 신규등록 기준 ----------------
      · 부산·경남·제주: 비사업용 매입 면제 → 0원
-     · 전기차: 배기량 기준 지역은 매입 대상 아님 → 0원, 서울만 12% 적용 후 250만원 감면(초과분만)
+     · 전기차(서울 외): 신규등록 매입 면제·배기량 기준 지역은 대상 아님 → 0원 (경기·부산·인천(고시) 면제, 대구는 대형 외 면제)
+     · 서울 전기차(서울시 도시철도공채 조례 제3조①1호 · 도시철도법 시행령 별표2, 2026-01-01 시행):
+       7인승 이상 정액 39만원(친환경차 250만원 감면 대상 아님) · 다목적형(SUV) 5% · 그 밖(세단)은 규격 소형 9% / 중형 12% / 대형 20%
+       (소형 = 길이 4.7m·너비 1.7m·높이 2.0m 이하, 셋 다 초과 = 대형) → 매입액에서 250만원 감면(초과분만, 2026-12-31 등록분까지)
      · 인천·대구: 2,000cc 이상 일반형(세단)만 5%, 2,000cc 미만·SUV·하이브리드·다인승은 면제
      · 경기: 1,600cc 초과 8% / 2,000cc 초과 12% (강원·울산·세종·충북은 1,600cc 이상 8%)
      · 충남·전북·대전·광주·전남: 2,000cc 이하 4% / 초과 5%, 경북 4% / 8%
@@ -49,7 +52,15 @@
     { n: '경남', k: 'free' }
   ];
 
-  /* 지역 + 트림(전기·SUV·세단·배기량·인승)으로 공채 매입률을 판정한다 */
+  /* 전기차 규격 판정 — 도시철도법 시행령 별표2: 길이 4.7m·너비 1.7m·높이 2.0m 이하가 소형, 셋 다 초과가 대형, 나머지 중형 */
+  var EV_SMALL_MM = { len: 4700, wid: 1700, hgt: 2000 };
+  function evSizeClass(t) {
+    if (!t || !t.len || !t.wid || !t.hgt) return null;
+    var over = (t.len > EV_SMALL_MM.len ? 1 : 0) + (t.wid > EV_SMALL_MM.wid ? 1 : 0) + (t.hgt > EV_SMALL_MM.hgt ? 1 : 0);
+    return over === 0 ? '소형' : (over === 3 ? '대형' : '중형');
+  }
+
+  /* 지역 + 트림(전기·SUV·세단·배기량·인승·전기차 규격)으로 공채 매입률을 판정한다 */
   function bondRuleFor(region, t) {
     var g = null, k;
     for (k = 0; k < BOND_REGIONS.length; k++) if (BOND_REGIONS[k].n === region) g = BOND_REGIONS[k];
@@ -60,8 +71,14 @@
     var seats = (t && t.seats) || 5;
     if (g.k === 'free') return { rate: 0, exempt: true, note: g.n + ' · 비사업용 신규등록 공채 매입 면제 — 0원' };
     if (ev) {
-      if (g.n === '서울') return { rate: 12, credit: 2500000, note: '서울 · 전기차 12% 적용 후 250만원 감면(초과분만)' };
-      return { rate: 0, exempt: true, note: g.n + ' · 전기차는 배기량 기준 공채 대상 아님 — 0원' };
+      if (g.k === 'seoul') {
+        if (seats >= 7) return { rate: 0, fixed: 390000, note: '서울 · 전기차 ' + seats + '인승 정액 39만원 (250만원 감면 대상 아님)' };
+        var sz = evSizeClass(t);
+        var evRate = suv ? 5 : (sz === '소형' ? 9 : (sz === '대형' ? 20 : 12));
+        var evKind = suv ? 'SUV(다목적형)' : (sz === '소형' ? '소형(규격)' : (sz === '대형' ? '대형(규격)' : '세단(중형 규격)'));
+        return { rate: evRate, credit: 2500000, note: '서울 · 전기차 ' + evKind + ' ' + evRate + '% → 250만원 감면(초과분만)' };
+      }
+      return { rate: 0, exempt: true, note: g.n + ' · 전기차 신규등록 공채 매입 면제·대상 아님 — 0원' };
     }
     if (g.k === 'seoul') {
       if (seats >= 7) return { rate: 0, fixed: 390000, note: '서울 · ' + seats + '인승 정액 39만원' };
