@@ -301,38 +301,44 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .stepb:active{background:#1B1F22}
 .disc-val{min-width:36px;text-align:center;font-size:12.5px;color:#E4E7EA}
 
-/* ---------- quote document ---------- */
+/* ---------- quote document (KB 노란 테두리 표 형식) ---------- */
 .docwrap{height:58vh;min-height:250px;overflow:auto;-webkit-overflow-scrolling:touch;background:#0A0B0C;border:1px solid var(--line);border-radius:12px;padding:9px}
-.doc{background:#FBFAF7;color:#1B1C1D;border-radius:5px;padding:17px 15px 18px;font-size:10.5px;line-height:1.5;letter-spacing:-.01em;box-shadow:0 8px 26px rgba(0,0,0,.35)}
-.doc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:9px;border-bottom:1.5px solid #C9B181}
-.doc-shop{font-size:8.5px;color:#6E7075;line-height:1.5}
-.doc-shop b{display:block;font-size:11px;color:#2A2C2E;letter-spacing:-.01em;margin-bottom:1px}
-.doc-title{margin:0;font-size:19px;font-weight:700;letter-spacing:.26em;color:#17181A;text-align:right;white-space:nowrap}
-.doc-kind{margin:3px 0 0;font-size:8.5px;color:#8A7A55;text-align:right;letter-spacing:.03em}
-.doc-grid{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border-top:1px solid #E2DFD8;border-left:1px solid #E2DFD8}
-.doc-grid div{border-right:1px solid #E2DFD8;border-bottom:1px solid #E2DFD8;padding:4px 7px;min-width:0}
-.doc-grid span{display:block;font-size:7.5px;color:#95979B;letter-spacing:.04em}
-.doc-grid b{display:block;margin-top:1px;font-size:9.5px;font-weight:600;color:#232426;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.doc-sec{margin:12px 0 3px;font-size:8px;letter-spacing:.17em;color:#8A7A55;font-weight:700}
-.doc-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #EFEDE7;font-size:10px}
-.doc-line span{color:#4E5155;min-width:0}
-.doc-line b{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:10px;color:#232426;white-space:nowrap}
-.doc-line.sum{border-bottom:0;margin-top:2px;padding:6px 7px;background:#F3EFE5;border-radius:4px}
-.doc-line.sum span{color:#2A2C2E;font-weight:700}
-.doc-line.sum b{font-weight:700}
-.doc-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:1px}
-.doc-cap{margin:6px 0 0;font-size:7.5px;color:#8A8C90;line-height:1.5}
-.doc-tot{margin-top:11px;padding:10px 11px;border-radius:6px;background:#17181A;color:#F4F2EC}
-.doc-tot span{display:block;font-size:7.5px;letter-spacing:.15em;color:#B9B29F}
-.doc-tot b{display:block;margin-top:3px;font-size:18px;font-weight:600;letter-spacing:-.02em;font-family:'JetBrains Mono',monospace}
-.doc-tot i{display:block;margin-top:2px;font-style:normal;font-size:7.5px;color:#9A9589}
-.doc-fin{margin-top:9px;padding:8px 9px;border:1px solid #E2DFD8;border-radius:5px;background:#FCFBF8}
-.doc-fin p{margin:0;font-size:9px;line-height:1.55;color:#3C3E41}
-.doc-fin p+p{margin-top:3px}
-.doc-fin b{color:#1F2022}
-.doc-note{margin-top:11px;padding-top:8px;border-top:1px solid #E2DFD8;font-size:7.5px;line-height:1.6;color:#8A8C90}
-.doc-foot{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:13px;padding-top:8px;border-top:1px solid #E2DFD8;font-size:7.5px;color:#6E7075}
+.doc{background:#FFFEFA;color:#1B1C1D;border:3px solid #F2C200;border-radius:12px;padding:15px 13px 11px;font-size:10.5px;line-height:1.45;letter-spacing:-.01em;box-shadow:0 8px 26px rgba(0,0,0,.35)}
+.doc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1.5px solid #1B1C1D}
+.doc-title{display:flex;align-items:baseline;gap:6px;font-size:20px;font-weight:800;letter-spacing:.02em;color:#17181A}
+.doc-kind{font-size:9px;font-weight:700;letter-spacing:0;color:#8A6D00;background:#FFF3BF;border:1px solid #F2C200;border-radius:999px;padding:2px 7px;white-space:nowrap}
+.doc-model{margin-top:4px;font-size:12px;font-weight:700;color:#1B1C1D;letter-spacing:-.01em}
+.doc-model em{font-style:normal;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:10px;color:#8A6D00;border:1px solid #E3C55B;border-radius:4px;padding:0 4px;vertical-align:1px}
+.doc-meta{text-align:right;font-size:8px;color:#6E7075;line-height:1.5;flex:0 0 auto}
+.doc-meta span{display:block;font-size:7.5px;letter-spacing:.04em;color:#95979B}
+.doc-meta b{display:block;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;color:#232426;white-space:nowrap}
+.doc-meta div+div{margin-top:3px}
+.doc-sub{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:7px;font-size:8.5px;color:#6E7075}
+.doc-sub b{color:#232426;font-weight:600}
+.doc-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:9px}
+@media (min-width:560px){.doc-cols{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:10px}}
+.doc-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.doc-tbl th,.doc-tbl td{padding:3px 6px;text-align:left;vertical-align:baseline;border-bottom:1px solid #ECE7D8;font-size:9.5px;color:#3C3E41;overflow-wrap:anywhere}
+.doc-tbl td:first-child{padding-left:2px}
+.doc-tbl td.n{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:500;font-size:9.5px;color:#232426;white-space:nowrap}
+.doc-tbl tr.doc-sec th{background:#FBF3D9;border-bottom:1px solid #E3C55B;border-top:1px solid #E3C55B;color:#1B1C1D;font-size:9px;font-weight:800;letter-spacing:.01em;padding:4px 7px}
+.doc-tbl tr.doc-sec th::before{content:'▣ '}
+.doc-tbl tr.sub td{font-weight:700;color:#1B1C1D;background:#FAF7EC}
+.doc-tbl tr.sub td.n{font-weight:700}
+.doc-tbl tr.final td{font-weight:800;color:#1B1C1D;background:#FBF3D9;border-top:1.5px solid #1B1C1D;border-bottom:1.5px solid #1B1C1D;font-size:10.5px;padding:5px 6px}
+.doc-tbl tr.final td.n{font-weight:800;font-size:12px;color:#B03A2E}
+.doc-tbl td.neg{color:#B03A2E}
+.doc-tbl tr.doc-fin-hd td{font-size:8px;font-weight:700;color:#6E7075;border-bottom:1px solid #E3C55B;padding-bottom:3px;white-space:normal}
+.doc-tbl tr.doc-fin-hd td.n{color:#6E7075;font-family:inherit;font-weight:700}
+.doc-tbl tr.monthly td{background:#FBF3D9;border-top:1.5px solid #1B1C1D;border-bottom:1.5px solid #1B1C1D;font-weight:800;color:#1B1C1D;font-size:10.5px;padding:5px 6px}
+.doc-tbl tr.monthly td.n{font-weight:800;font-size:12px;color:#B03A2E;white-space:normal}
+.doc-t-fin{margin-top:10px}
+.doc-t-fin td.n{white-space:normal}
+.doc-cap{margin:3px 0 0;font-size:7.5px;color:#8A8C90;line-height:1.5}
+.doc-note{margin-top:9px;padding-top:7px;border-top:1px solid #E2DFD8;font-size:7.5px;line-height:1.55;color:#8A8C90}
+.doc-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin-top:8px;padding-top:6px;border-top:1px solid #E2DFD8;font-size:7.5px;color:#6E7075}
 .doc-foot span:first-child{font-weight:600;color:#3C3E41}
+.doc-foot span:last-child{font-weight:600;color:#232426}
 .btn-mini{flex:0 0 auto;border:1px solid var(--line-2);background:none;color:var(--ink);border-radius:12px;padding:13px 13px;font-family:inherit;font-size:12.5px;font-weight:600}
 
 
@@ -552,8 +558,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     <div class="block">
       <div class="block-head"><p class="rl">유료 옵션</p><div class="block-val"><span class="sub num" id="optTxt"></span></div></div>
       <div class="optlist" id="optList"></div>
+      <p class="rs" id="autoOptNote" style="margin-top:6px;color:var(--gold)" hidden></p>
       <button class="btn-ghost" id="optAdd" type="button" style="margin-top:9px;padding:10px;font-size:12px">+ 옵션 추가 (옵션명 · 금액)</button>
-      <p class="rs" style="margin-top:7px">옵션 금액은 소비자가에 더한 뒤 할인율이 적용되고, 할인 후 차량가(계산서 금액)는 만원 단위로 천원 이하를 버립니다. 시트는 <b style="color:var(--gold)">01 차종 카드</b>의 차량가 아래에서 고릅니다.</p>
+      <p class="rs" style="margin-top:7px">차량가·유료시트·필수옵션을 항목별 부가세 제외(×0.90909091 원 단위 반올림)로 합산한 뒤 캠페인별 % 할인(원 단위 올림)을 적용하고, 공급가액에 부가세 10%(원 단위 반올림)를 더해 만원 미만은 절사합니다(STS 산식). 시트는 <b style="color:var(--gold)">01 차종 카드</b>의 차량가 아래에서 고릅니다.</p>
     </div>
   </section>
 
@@ -806,7 +813,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <li><b>전기차</b> — CLA·GLC electric·GLB 250+ electric 취득세 140만원 감면(GLB 250+ electric은 2026.12.18 등재). 12월 계약분 CLA 200·250+ electric, GLB 250+ electric은 MBK 지원금 100만원.</li>
       <li><b>MY27 E 300 10% · GLC 300 11%</b>는 재고 전체 적용, 전시차는 +1% 추가. MY27 S-Class는 재구매 고객 취득세 지원 +4%·트레이드인 +3%.</li>
       <li><b>등록비</b> — 취득세는 <b>차량가 ÷ 1.1</b>(VAT 제외)의 7%로 잡습니다. 공채는 지역 매입률(경기 8%·서울 12% 등)을 곱해 5,000원 단위 절사, 그 공채를 13%에 되팔 때의 손실이 <b>공채 할인 매도</b>입니다. 기본 부대비용 8만원.</li>
-      <li><b>고객 견적서</b> — 고객명·외장·시트를 넣으면 하단 <b>견적서</b> 버튼에서 A4 견적서로 바로 나오고, 이미지 저장이나 텍스트 복사로 보낼 수 있습니다.</li>
+      <li><b>고객 견적서</b> — 고객명·외장·시트를 넣으면 하단 <b>견적서</b> 버튼에서 KB 노란 테두리 표 형식 견적서(차량·할인 내역 / 세금·부대비용 / 금융·월 납입 조건)로 바로 나오고, 이미지 저장이나 텍스트 복사로 보낼 수 있습니다.</li>
       <li><b>MBF 운용리스 잔가</b> — 12월 인피니트 잔가표(트림별 24·36·48·60개월 × 연 1·2·3만km)를 그대로 자동 적용합니다. 차종마다 다르고(60개월·2만km 기준 E 200 43% · GLC 300 40% · S 450 42% · G 450 d 41% · V 300 d 45% · EQE 350+ SUV 35% · AMG G 63 42%), 잔가표가 없는 일부 25MY·단종 트림은 같은 플랫폼 최근 연식 값으로 추정합니다. 슬라이더로 직접 고치면 그 값이 우선합니다.</li>
       <li class="rate-only"><b>MBF 금리</b> — 판매왕(2026-12-16 추출) 실측 기준입니다. <b>할부</b>는 트림별 기준금리·지원금으로 대출금액에 따라 자동 계산되고, <b>운용리스</b>는 패키지 A/B/C·기간·주행거리별 금리를 그대로 적용합니다(기간·선수금·보증금을 바꾸면 금리도 따라 움직임). <b>유예할부(MB-SURE)</b>는 12월 MBF 프로모션 요약표의 60개월·선수금 30% 금리에 기간·선수금 보정을 적용하고, <b>금융리스</b>는 판매왕에 금리 데이터가 없어 할부 금리 기준입니다. 판매왕에 없는 트림은 기존 12월 금리표 기준이며, 무이자 조건을 채우면 0%가 됩니다. 금리는 조정할 수 없습니다.</li>
       <li class="rate-only"><b>KB캐피탈</b> — 12월 견적표(ver 26.12.04) 운영기준 IRR 6.20% · 운용리스 제휴수수료 0.55% · 할부·금융리스 0.44%+0.15%. 운용리스는 차종별 잔가표(일반/고잔가·주행거리)를 자동 적용하고 고객 금리(TR)를 산출합니다. KB로 진행하면 <b>MBF 금융할인은 빠지고 현금·추가 할인만</b> 적용됩니다.</li>
@@ -864,8 +871,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="assets/js/calc-data.js?v=20261222b"></script>
-<script src="assets/js/kb-data.js?v=20261222b"></script>
-<script src="assets/js/calc-app.js?v=20261222b"></script>
+<script src="assets/js/calc-data.js?v=20261222c"></script>
+<script src="assets/js/kb-data.js?v=20261222c"></script>
+<script src="assets/js/calc-app.js?v=20261222c"></script>
 </body>
 </html>
