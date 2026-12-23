@@ -3061,7 +3061,7 @@
         discRows: isKb ? discRowsKb : m.discRows,
         discount: isKb ? Math.max(0, m.discount - c.mbf) : m.discount,
         car: isKb ? c.carKb : c.car,
-        carCap: (isKb && c.mbf > 0) ? ('KB캐피탈 기준 차량가 · MBF 금융 할인 ' + won(c.mbf) + '원 제외') : '',
+        carCap: (isKb && c.mbf > 0) ? 'KB캐피탈 기준 차량가' : '',
         taxRows: isKb ? kbTaxRows : m.taxRows,
         regSum: isKb ? kbReg : m.regSum,
         taxNote: isKb ? kbTaxNote : m.taxNote,
