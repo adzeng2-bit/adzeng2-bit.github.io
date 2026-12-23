@@ -462,13 +462,14 @@
   /* ---------------- STS 정밀 계산식 (12월 조건표 calc.js 와 동일) ----------------
      · 항목별 부가세 제외  E = round_half_up(차량가×0.90909091) + round_half_up(유료시트×0.90909091)
          + round_half_up(필수옵션×0.90909091)  (+ 유료 외장·휠·추가옵션도 항목별 반올림해 합산)
+         단, 정확히 .5는 내림(버림) — STS 실측: 250,000,000×0.90909091=227,272,727.5 → 227,272,727 (m138 AMG SL 63)
      · 캠페인별 할인 = ceil(E × pct / 100)   (각 % 캠페인 개별 올림)
      · 공급가액 = E − Σ할인, 부가세 = round_half_up(공급가액 × 10%), 최종 차량가 = floor_10k(공급가액 + 부가세) */
   var STS_FN = 90909091n, STS_FD = 100000000n;
   function stsExclTotal(specIncl) {
     var v = BigInt(Math.round(Number(specIncl) || 0));
     var num = v * STS_FN, q = num / STS_FD, r = num % STS_FD;
-    return Number(r * 2n >= STS_FD ? q + 1n : q);
+    return Number(r * 2n > STS_FD ? q + 1n : q);
   }
   function stsPctDiscount(exclTotal, pct) {
     var p = BigInt(Math.max(0, Math.round(Number(pct) || 0)));
