@@ -18,6 +18,8 @@
   };
   var KB = window.KB_DATA || null;
   var MBF_PKG = { A: 1, B: 3, C: 5 };
+  /* 인피니트 MBF 운용리스 보증금 할인 크레딧 — 보증금 × 연 4.4% / 12 (2026-12-23 인피니트 실측: 4.5% → 4.4% 로 교정) */
+  var MBF_DEP_CREDIT = 0.044;
   var MBF_KM = [10000, 20000, 30000];
   var KB_KM = [10000, 15000, 20000, 25000, 30000];
   var TAX_RATE = 0.07;
@@ -292,6 +294,14 @@
     var r = Math.round(mbfSolve(L, n, pay) * 10000) / 10000;
     return { rate: r, monthly: floorTo(L * mbfAf(r, n), 10), kind: kind };
   }
+  /* 인피니트 FL-Basic-Retail [프리미엄]_금융리스 금리 — 2026-12-23 실측(m048: 36개월 7.7797% · 60개월 7.4305%). 없으면 할부 기준금리 */
+  function mbfFlRate(t, n) {
+    var v = t && t.flr && t.flr[String(n)];
+    if (typeof v === 'number') return v;
+    var e = t && t.ifr;
+    if (e && e.rb && typeof e.rb[String(n)] === 'number') return e.rb[String(n)];
+    return HB_RB0[String(n)] || null;
+  }
   function mbfOlCombo(s) { return String(s.months) + '/' + (s.mbfKm / 1000) + 'k'; }
   function mbfOlRec(t, s) {
     var o = t && t.olr;
@@ -316,21 +326,27 @@
     var D = Math.round(spec * (s.downPct || 0) / 100);
     var base = car / 1.1, tax = floorTo(base * TAX_RATE, 10);
     if (s.creditOn) tax = Math.max(0, tax - Math.min(Math.round((s.creditMan || 0) * 10000), tax));
-    var etc = Math.max(0, Math.round(s.etc || 0));
-    var L = car + tax + etc;
+    /* 인피니트 대출금액 = 세금계산서 가격 + 취득세 (부대비용·인지대는 대출금액 미포함 — 2026-12-23 실측: 137,166,540) */
+    var L = car + tax;
     var R = Math.round(spec * mbfResidFor(s, t) / 100);
     var n = s.months, P;
     if (rf != null && kk != null) P = ((1 + kk) * L - R * Math.pow(1 + rf / 1200, -n)) * mbfAf(rf, n);
     else P = (L - R * Math.pow(1 + c1 / 1200, -n)) * mbfAf(c1, n);
-    var cr = D ? Math.ceil(D * 0.045 / 12 / 10 - 0.5 - 1e-9) * 10 : 0;
+    var cr = D ? Math.ceil(D * MBF_DEP_CREDIT / 12 / 10 - 0.5 - 1e-9) * 10 : 0;
     if (P - cr <= 0) return 0;
-    return Math.round(mbfOlSolve(n, L, R, P - cr) * 10000) / 10000;
+    var mo = floorTo(P - cr, 10);
+    /* 인피니트는 월 납입금(10원 절사)에서 이자율을 역산해 소수 4자리 올림으로 표시 */
+    return Math.ceil(mbfOlSolve(n, L, R, mo) * 10000 - 1e-9) / 10000;
   }
   function mbfRateFor(t, s) {
     var pay = (s && s.pay) || 'cash';
     var fi = freeInterestFor(t);
     if ((pay === 'inst' || pay === 'defer') && fi && fi.terms.indexOf(s.months) >= 0 && (s.downPct || 0) >= fi.down) return 0;
-    if (t && (pay === 'inst' || pay === 'fl')) {
+    if (t && pay === 'fl') {
+      var fr = mbfFlRate(t, s.months);
+      if (fr != null) return fr;
+    }
+    if (t && pay === 'inst') {
       var parts = carParts(t, s);
       var L = parts.carMbf - Math.round(parts.carMbf * (s.downPct || 0) / 100);
       var c = mbfIfCalc(t, s.months, L);
@@ -857,16 +873,33 @@
       cp = Math.round(principal * CP_PCT / 100);
       feeNote = '취급수수료 1%';
     } else if (kind === 'fl') {
-      monthly = annuity(principal, rate / 1200, n);
-      cp = Math.round(principal * CP_PCT / 100);
-      feeNote = '취급수수료 1%';
+      /* 인피니트 FL-Basic-Retail: 취득세·공채(할인 매도)를 대출원금에 포함(Financed — 화면에 변경 토글 없음) · 부대비용·인지대 미포함
+         대출원금 = 차량가 + 취득세 + 공채 − 선수금 · 월 납입금 = 10원 절사(연금현가) (2026-12-23 실측) */
+      var baseF = car / 1.1;
+      var taxF = floor10(baseF * TAX_RATE);
+      if (s.creditOn) taxF = Math.max(0, taxF - Math.min(Math.round((s.creditMan || 0) * 10000), taxF));
+      var ruleF = bondRuleFor(s.region, t);
+      var bondAutoF = s.bondAuto !== false;
+      var bondRateF = bondAutoF ? ruleF.rate : (typeof s.bondRate === 'number' ? s.bondRate : ruleF.rate);
+      var bondF = (bondAutoF && ruleF.fixed) ? ruleF.fixed : floor5k(baseF * bondRateF / 100);
+      if (bondAutoF && ruleF.credit) bondF = Math.max(0, bondF - ruleF.credit);
+      var bondLossF = Math.round(bondF * (s.bondDisc || 0) / 100);
+      var Afl = car + taxF + bondLossF;
+      var principalF = Math.max(0, Afl - down);
+      var flRate = mbfFlRate(t, n);
+      if (flRate != null) rate = flRate;
+      monthly = floorTo(annuity(principalF, rate / 1200, n), 10);
+      cp = floorTo(principalF * CP_PCT / 100, 10);
+      return { ok: true, src: 'MBF', kind: 'fl', car: car, A: Afl, down: down, prepay: 0, principal: principalF,
+        balloon: 0, residual: 0, rate: rate, monthly: monthly, payTotal: monthly * n,
+        finCost: Math.max(0, monthly * n - (Afl - down)), cp: cp, burden: monthly * n + cp, feeNote: '취급수수료 1%' };
     } else if (kind === 'op') {
       var spec = parts.spec;
       var base = car / 1.1;
       var tax = floor10(base * TAX_RATE);
       if (s.creditOn) tax = Math.max(0, tax - Math.min(Math.round((s.creditMan || 0) * 10000), tax));
-      var etc = Math.max(0, Math.round(s.etc || 0));
-      var L = car + tax + etc;
+      /* 인피니트 대출금액 = 세금계산서 가격 + 취득세 (부대비용·인지대 미포함 — 실측) */
+      var L = car + tax;
       var residPct = mbfResidFor(s, t);
       residual = Math.round(spec * residPct / 100);
       var pkgPct = MBF_PKG[s.mbfPkg] || 3;
@@ -879,9 +912,9 @@
         var P;
         if (rf != null && kk != null) P = ((1 + kk) * L - residual * Math.pow(1 + rf / 1200, -n)) * mbfAf(rf, n);
         else P = (L - residual * Math.pow(1 + c1 / 1200, -n)) * mbfAf(c1, n);
-        var cr = D ? Math.ceil(D * 0.045 / 12 / 10 - 0.5 - 1e-9) * 10 : 0;
+        var cr = D ? Math.ceil(D * MBF_DEP_CREDIT / 12 / 10 - 0.5 - 1e-9) * 10 : 0;
         monthly = Math.max(0, floorTo(P - cr, 10));
-        if (P - cr > 0) rate = Math.round(mbfOlSolve(n, L, residual, P - cr) * 10000) / 10000;
+        if (P - cr > 0) rate = Math.ceil(mbfOlSolve(n, L, residual, monthly) * 10000 - 1e-9) / 10000;
         return {
           ok: true, src: 'MBF', kind: 'op', car: car, A: L, down: D, prepay: 0, residual: residual,
           residPct: residPct, rate: rate, monthly: monthly, payTotal: monthly * n,
@@ -891,7 +924,7 @@
       }
       /* 판매왕 운용리스 실측(olt)이 없는 트림·조건 → 기존 방식(할부 금리 기준)으로 계산 */
       monthly = pmtR(rate, n, L, residual);
-      var depCredit = down ? roundTo(down * 0.045 / 12, 10) : 0;
+      var depCredit = down ? roundTo(down * MBF_DEP_CREDIT / 12, 10) : 0;
       monthly = Math.max(0, floorTo(monthly - depCredit, 10));
       return {
         ok: true, src: 'MBF', kind: 'op', car: car, A: L, down: down, prepay: 0, residual: residual,
@@ -3134,14 +3167,21 @@
         if (F && F.A) {
           v.totalLabel = '취득원가 (월 납입 기준)';
           v.total = F.A;
-          v.totalSub = '차량 최종가 ' + won(carAmt) + '원 + 취득세·부대비용 ' + won(Math.max(0, F.A - carAmt)) + '원';
+          v.totalSub = '차량 최종가 ' + won(carAmt) + '원 + 취득세 ' + won(Math.max(0, F.A - carAmt)) + '원';
         }
         v.taxNote = (taxNoteV ? taxNoteV + ' · ' : '') + '운용리스는 취득세·부대비용이 월 납입금(취득원가)에 포함 · 초기 납부 없음 · 공채 매입 면제(부산 기준) 0원';
+      }
+      if (pay === 'fl' && !isKb) {
+        v.taxNote = (taxNoteV ? taxNoteV + ' · ' : '') + 'MBF 금융리스는 취득세·공채를 대출원금에 포함(Financed) · 초기 납부는 선수금만';
       }
       var initial, initNote;
       if (pay === 'op') {
         initial = downAmt + prepay;
         initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + ' (취득세·부대비용 월 납입금 포함)';
+      } else if (pay === 'fl' && !isKb) {
+        /* MBF 금융리스(인피니트): 취득세·공채를 대출원금에 포함 → 초기 납부는 선수금만 */
+        initial = downAmt + prepay;
+        initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + ' (취득세·공채는 대출원금 포함)';
       } else {
         initial = downAmt + prepay + regAmt;
         initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + ' + 등록비 ' + won(regAmt) + '원';
