@@ -1225,7 +1225,7 @@
       'selHint', 'changeBtn', 'paySeg', 'cashDesc', 'cashAmt', 'cashSw', 'mbfTag', 'mbfDesc', 'mbfAmt',
       'mbfSw', 'extraPctTxt', 'extraWonTxt', 'extraChips', 'extraRange', 'extraAmt', 'taxDesc', 'taxAmt',
       'creditRow', 'creditDesc', 'creditWrap', 'creditInput', 'creditSw',
-      'custName', 'custColor', 'custWheel', 'custSeat', 'seatPickWrap', 'seatChips', 'seatNote', 'seatAmt',
+      'custName', 'custColor', 'custWheel', 'custSeat', 'seatPickWrap', 'seatChips', 'seatNote', 'swFoot', 'seatAmt',
       'extChips', 'wheelChips', 'extAmt', 'wheelAmt', 'selSeat', 'validChip', 'optList', 'optAdd', 'optTxt', 'autoOptNote', 'autoOptChips',
       'stockGrid', 'stockPctTxt', 'stockWonTxt', 'oldShowBtn',
       'regionSel', 'bondRate', 'bondDesc', 'bondAmt', 'discDown', 'discUp', 'discTxt', 'etcInput',
@@ -1273,7 +1273,26 @@
     return '';
   }
 
+  /* 공식 컨피규레이터 이미지 스와치 데이터 (mb-colors.js → window.MB_COLORS)
+     매칭된 트림은 공식 색상/시트/휠 목록을 이미지 스와치로 쓰고,
+     매칭 없는 트림 또는 공식 목록이 없는 카테고리는 기존 텍스트 칩(STS 옵션표)으로 폴백한다. */
+  function mbColorData(t) {
+    if (!t || !window.MB_COLORS) return null;
+    var d = window.MB_COLORS[t.id];
+    return d && (d.paints || d.seats || d.wheels) ? d : null;
+  }
+  function mbSwatchList(t, key) {
+    var d = mbColorData(t);
+    var list = d && d[key];
+    return (list && list.length) ? list : null;
+  }
   function seatOptionsFor(t) {
+    var sw = mbSwatchList(t, 'seats');
+    if (sw) return sw;
+    return seatOptionsLegacyFor(t);
+  }
+
+  function seatOptionsLegacyFor(t) {
     if (!t) return [];
     var key = seatKeyFor(t), n = t.name || '', my = t.my || '';
     function basic(name, note) {
@@ -1500,11 +1519,15 @@
     return block[my] || block['default'] || null;
   }
   function extOptionsFor(t) {
+    var sw = mbSwatchList(t, 'paints');
+    if (sw) return sw;
     var d = extDataFor(t);
     if (d && d.color && d.color.length) return d.color;
     return [{ id: 'std', label: '기본 외장', name: '기본 외장', cost: 0 }];
   }
   function wheelOptionsFor(t) {
+    var sw = mbSwatchList(t, 'wheels');
+    if (sw) return sw;
     var d = extDataFor(t);
     if (d && d.wheel && d.wheel.length) return d.wheel;
     return [{ id: 'std', label: '표준 장착 휠', name: '표준 장착 휠', cost: 0 }];
@@ -1532,23 +1555,30 @@
     }
     var opts = seatOptionsFor(t);
     var eopts = extOptionsFor(t), wopts = wheelOptionsFor(t);
+    var swExt = !!mbSwatchList(t, 'paints'), swWheel = !!mbSwatchList(t, 'wheels'), swSeat = !!mbSwatchList(t, 'seats');
     el.seatPickWrap.hidden = false;
     if (el.extChips) {
-      el.extChips.innerHTML = eopts.map(function (o) {
-        var on = S.extId === o.id ? ' class="on"' : '';
-        return '<button type="button"' + on + ' data-ext="' + esc(o.id) + '">' + esc(o.label) + '</button>';
-      }).join('');
+      el.extChips.className = swExt ? 'swatches' : 'chips mini';
+      el.extChips.innerHTML = swExt ? eopts.map(function (o) { return swatchCard(o, S.extId === o.id, 'ext'); }).join('')
+        : eopts.map(function (o) {
+          var on = S.extId === o.id ? ' class="on"' : '';
+          return '<button type="button"' + on + ' data-ext="' + esc(o.id) + '">' + esc(o.label) + '</button>';
+        }).join('');
     }
     if (el.wheelChips) {
-      el.wheelChips.innerHTML = wopts.map(function (o) {
-        var on = S.wheelId === o.id ? ' class="on"' : '';
-        return '<button type="button"' + on + ' data-wheel="' + esc(o.id) + '">' + esc(o.label) + '</button>';
-      }).join('');
+      el.wheelChips.className = swWheel ? 'swatches' : 'chips mini';
+      el.wheelChips.innerHTML = swWheel ? wopts.map(function (o) { return swatchCard(o, S.wheelId === o.id, 'wheel'); }).join('')
+        : wopts.map(function (o) {
+          var on = S.wheelId === o.id ? ' class="on"' : '';
+          return '<button type="button"' + on + ' data-wheel="' + esc(o.id) + '">' + esc(o.label) + '</button>';
+        }).join('');
     }
-    el.seatChips.innerHTML = opts.map(function (o) {
-      var on = S.seatId === o.id ? ' class="on"' : '';
-      return '<button type="button"' + on + ' data-seat="' + esc(o.id) + '">' + esc(o.label) + '</button>';
-    }).join('');
+    el.seatChips.className = swSeat ? 'swatches' : 'chips mini';
+    el.seatChips.innerHTML = swSeat ? opts.map(function (o) { return swatchCard(o, S.seatId === o.id, 'seat'); }).join('')
+      : opts.map(function (o) {
+        var on = S.seatId === o.id ? ' class="on"' : '';
+        return '<button type="button"' + on + ' data-seat="' + esc(o.id) + '">' + esc(o.label) + '</button>';
+      }).join('');
     var picked = findOpt(opts, S.seatId);
     if (el.extAmt) {
       el.extAmt.textContent = S.extCost > 0 ? '+' + won(S.extCost) + '원' : '+0원';
@@ -1586,6 +1616,28 @@
       el.seatNote.textContent = (only && only.note) ? only.note : '이 트림은 별도 유료 구성이 없는 기본 사양입니다.';
       el.seatNote.style.color = '';
     }
+    if (el.swFoot) {
+      var mbd = mbColorData(t);
+      if (mbd && mbd.footnote) { el.swFoot.hidden = false; el.swFoot.textContent = mbd.footnote; }
+      else if (mbd) { el.swFoot.hidden = false; el.swFoot.textContent = '색상·시트·휠 이미지는 메르세데스-벤츠 코리아 공식 컨피규레이터 기준입니다.'; }
+      else { el.swFoot.hidden = true; el.swFoot.textContent = ''; }
+    }
+  }
+
+  /* 이미지 스와치 카드 버튼 — 기존 data-ext/data-wheel/data-seat 속성을 그대로 써서 클릭 핸들러 재사용 */
+  function swatchCard(o, on, attr) {
+    var base = window.MB_COLOR_BASE || 'assets/img/colors/';
+    var th;
+    if (o.img) th = '<span class="swc-th"><img src="' + esc(base + o.img) + '" alt="" width="56" height="56" loading="lazy" decoding="async"></span>';
+    else th = '<span class="swc-th swc-noimg">+</span>';
+    var costTxt;
+    if (o.id === 'std') costTxt = '<i class="free">기본</i>';
+    else if ((o.cost || 0) > 0) costTxt = '<i class="paid">+' + esc(man(o.cost)) + '만</i>';
+    else costTxt = '<i class="free">무료</i>';
+    var codeTxt = o.code ? '<b>' + esc(o.code) + '</b>' : '<b class="none"></b>';
+    return '<button type="button" class="swc' + (on ? ' on' : '') + '" data-' + attr + '="' + esc(o.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(o.label || o.name || '') + '">' +
+      th + '<span class="swc-name">' + esc(o.name || o.label || '') + '</span>' +
+      '<span class="swc-meta">' + codeTxt + costTxt + '</span></button>';
   }
 
   function setFill(input) {

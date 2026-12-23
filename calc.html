@@ -127,6 +127,24 @@ body{
 /* 차량 카드(01) 안에 들어간 시트 선택 — 카드 안에서는 점선 박스 대신 구분선 */
 .sel .seat{margin:11px 0 0;padding:11px 0 0;border:0;border-top:1px dashed var(--gold-line);border-radius:0;background:none}
 .sel .seat-head{margin-bottom:8px}
+/* ---------- image swatches (공식 컨피규레이터 색상·시트·휠) ---------- */
+.swatches{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 8px;margin:0 -4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.swatches::-webkit-scrollbar{display:none}
+.swc{flex:0 0 auto;width:116px;min-height:118px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:7px;background:rgba(255,255,255,.025);border:1px solid var(--line-2);border-radius:12px;color:var(--ink);font-family:inherit;text-align:left;transition:border-color .15s,box-shadow .15s,background .15s}
+.swc:active{background:rgba(255,255,255,.055)}
+.swc.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-line);background:var(--gold-soft)}
+.swc-th{width:56px;height:56px;border-radius:10px;overflow:hidden;background:#0A0B0C;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.swc-th img{width:100%;height:100%;object-fit:contain;display:block}
+.swc-noimg{font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--dim-2)}
+.swc-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;font-weight:600;line-height:1.28;letter-spacing:-.02em;min-height:2.56em;width:100%}
+.swc-meta{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;font-size:10px;color:var(--dim-2);margin-top:auto}
+.swc-meta b{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--dim);letter-spacing:-.02em}
+.swc-meta i{font-style:normal;font-weight:600;white-space:nowrap}
+.swc-meta i.paid{color:var(--gold)}
+.swc-meta i.free{color:var(--dim-2)}
+.swc.on .swc-meta b{color:var(--gold)}
+.swc.on .swc-name{color:#F6F7F8}
+.swc-foot{margin:7px 0 0;font-size:9.5px;color:var(--dim-2);line-height:1.35}
 
 /* ---------- segmented ---------- */
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px;background:#090A0B;border:1px solid var(--line);border-radius:12px}
@@ -499,6 +517,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
         </div>
         <div class="chips mini" id="seatChips"></div>
         <p class="rs" id="seatNote"></p>
+        <p class="rs swc-foot" id="swFoot" hidden></p>
       </div>
     </div>
 
@@ -905,8 +924,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="assets/js/calc-data.js?v=20261223g"></script>
-<script src="assets/js/kb-data.js?v=20261223g"></script>
-<script src="assets/js/calc-app.js?v=20261223g"></script>
+<script src="assets/js/calc-data.js?v=20261223h"></script>
+<script src="assets/js/kb-data.js?v=20261223h"></script>
+<script src="assets/js/mb-colors.js?v=20261223h"></script>
+<script src="assets/js/calc-app.js?v=20261223h"></script>
 </body>
 </html>
