@@ -690,7 +690,9 @@
     var surcharge = ratio > 0.601 ? 0.03 : ratio > 0.55 ? (dep > 0.4001 ? 0.03 : 0.015) :
       ratio > 0.5 ? (dep > 0.4001 ? 0.02 : 0.01) : ratio > 0.4001 ? (dep > 0.4001 ? 0.01 : 0.005) : 0;
     var baseIrr = (e.irrOther && e.irrOther > 0) ? e.irrOther : P.irr;
-    var irr = baseIrr + (high ? (Number(e.irrUp) || 0) : 0) + surcharge + (t.cls === 'S' ? P.sClassAdd : 0) + (s.kbUserTitle ? P.userRateAdd : 0);
+    /* KB 견적표 AQ26: IF(AND(벤츠,더클래스효성, AF7=6 → 'S-클래스'), 0.2%, 0) — 차량DB 대표차종명 'S-클래스'(마이바흐 S 포함) */
+    var isSClass = (t.cls === 'S' || /^Maybach S /.test(t.name));
+    var irr = baseIrr + (high ? (Number(e.irrUp) || 0) : 0) + surcharge + (isSClass ? P.sClassAdd : 0) + (s.kbUserTitle ? P.userRateAdd : 0);
     var fin = A - Pre - D + feeTotal;
     var monthlyRaw = pmtR(irr * 100, n, fin, R - D);
     var monthly = floorTo(monthlyRaw, 10);
@@ -723,24 +725,29 @@
     var down = floorTo(f * (s.downPct || 0) / 100, 10000);
     var loan = Math.max(0, f - down);
     if (loan <= 0.9) return { ok: false, why: '선수금이 차량가 전액입니다' };
-    var agentFee = P.agentLoanFixed;
+    /* KB 할부금융리스 시트: 에이전트 수수료 = 딜러사AG입력!L18 = ROUNDDOWN(0.3% × 대출원금, 0) (고정 9만원 아님) */
+    var agentRate = (typeof P.agentLoanRate === 'number') ? P.agentLoanRate : 0.003;
+    var agentFee = floorTo(loan * agentRate, 1);
     var sellerFee = floorTo(loan * P.loanFee, 1);
     var designatedFee = floorTo(loan * P.designatedFee, 1);
-    var stamp = kind === 'fl' ? kbStampTax(loan) : 0;
-    var fees = agentFee + sellerFee + designatedFee + stamp;
+    /* 인지세(R32): 할부(AE11=1)만, 금융리스는 0 — 수수료(AQ18)가 아니라 초기 세금·부대비용(V32)에 포함 */
+    var stamp = kind === 'inst' ? kbStampTax(loan) : 0;
+    var fees = agentFee + sellerFee + designatedFee;
     var irr = (kind === 'fl' ? P.leaseIrr : P.loanIrr) * 100 + (n === 72 ? 0.5 : 0);
     var monthlyBase = floorTo(pmtR(irr, n, loan + fees, 0), 1);
     var TR = solveAnnual(n, monthlyBase, loan, 0);
-    TR = Math.round(TR * (kind === 'inst' ? 1e7 : 1e4)) / (kind === 'inst' ? 1e7 : 1e4);
-    var unit = kind === 'inst' ? 10 : 1;
+    /* KB 견적표 AD38: ROUND(RATE(...)*12, IF(AD11=2(할부),4,7)) — 비율 소수 4자리(할부 → % 2자리) / 7자리(금융리스 → % 5자리) */
+    TR = kind === 'inst' ? Math.round(TR * 100) / 100 : Math.round(TR * 1e5) / 1e5;
+    /* KB 견적표 AD39: ROUNDDOWN(PMT(TR/12, n, -대출원금), IF(AD11=2,0,-1)) — 할부 1원 단위 / 금융리스 10원 단위 */
+    var unit = kind === 'inst' ? 1 : 10;
     var monthly = floorTo(pmtR(TR, n, loan, 0), unit);
     var payTotal = monthly * n;
     var finCost = Math.max(0, payTotal - loan);
     return { ok: true, why: '', src: 'KB', kind: kind, car: f, A: f, tax: bp.tax, etc: bp.etc,
       down: down, prepay: 0, principal: loan, balloon: 0, residual: 0,
-      monthly: monthly, monthlyBase: monthlyBase, rate: TR, irr: irr, fees: fees,
+      monthly: monthly, monthlyBase: monthlyBase, rate: TR, irr: irr, fees: fees, stamp: stamp,
       feeParts: { agent: agentFee, seller: sellerFee, designated: designatedFee, stamp: stamp },
-      cp: fees, payTotal: payTotal, finCost: finCost, burden: down + payTotal + fees };
+      cp: fees, payTotal: payTotal, finCost: finCost, burden: down + stamp + payTotal + fees };
   }
 
   /* KB 유예할부 — 유예리스 시트(상품여부=유예할부) 수식 */
@@ -752,11 +759,14 @@
     var loan = Math.max(0, f - down);
     if (loan <= 0.9) return { ok: false, why: '선수금이 차량가 전액입니다' };
     var balloon = Math.round(f * (s.balloonPct || 0) / 100);
-    var agentFee = P.agentDeferFixed;
+    /* KB 유예리스 시트: 에이전트 수수료 = 딜러사AG입력!L19 = ROUNDDOWN(0.3% × 대출신청금액, 0) */
+    var agentRate = (typeof P.agentDeferRate === 'number') ? P.agentDeferRate : 0.003;
+    var agentFee = floorTo(loan * agentRate, 1);
     var sellerFee = floorTo(loan * P.deferFee, 1);
     var designatedFee = floorTo(loan * P.deferDesignated, 1);
+    /* 인지세(R29): 유예할부(AD9=1)만 — 수수료(AQ17)가 아니라 초기 세금·부대비용(V29)에 포함 */
     var stamp = kbStampTax(loan);
-    var fees = agentFee + sellerFee + designatedFee + stamp;
+    var fees = agentFee + sellerFee + designatedFee;
     var irr = P.deferIrr * 100 + (n === 72 ? 0.5 : 0);
     var monthly = floorTo(pmtR(irr, n, loan + fees, balloon), 1);
     var TR = solveAnnual(n, monthly, loan, balloon);
@@ -764,9 +774,9 @@
     var finCost = Math.max(0, payTotal + balloon - loan);
     return { ok: true, why: '', src: 'KB', kind: 'defer', car: f, A: f, tax: bp.tax, etc: bp.etc,
       down: down, prepay: 0, principal: loan, balloon: balloon, residual: balloon,
-      monthly: monthly, rate: TR, irr: irr, fees: fees,
+      monthly: monthly, rate: TR, irr: irr, fees: fees, stamp: stamp,
       feeParts: { agent: agentFee, seller: sellerFee, designated: designatedFee, stamp: stamp },
-      cp: fees, payTotal: payTotal, finCost: finCost, burden: down + payTotal + balloon + fees };
+      cp: fees, payTotal: payTotal, finCost: finCost, burden: down + stamp + payTotal + balloon + fees };
   }
 
   /* MBF 금융 4종 — MBF 금리표 자동 + 수동 조정 */
@@ -1013,7 +1023,7 @@
       } else if (S.pay === 'fl') {
         L.push('· 금융리스 ' + S.months + '개월 / 선수금 ' + fmtPct(S.downPct) + '% (' + won(mbf.down) + '원) 기준');
         L.push('· [MBF] 월 약 ' + won(Math.round(mbf.monthly / 10) * 10) + '원 / 총 납입 ' + won(Math.round(mbf.payTotal)) + '원');
-        if (kb.ok) L.push('· [KB캐피탈] 월 ' + won(Math.round(kb.monthly)) + '원 / 총 납입 ' + won(Math.round(kb.payTotal)) + '원 (인지세 포함)');
+        if (kb.ok) L.push('· [KB캐피탈] 월 ' + won(Math.round(kb.monthly)) + '원 / 총 납입 ' + won(Math.round(kb.payTotal)) + '원');
         else L.push('· [KB캐피탈] 조건 확인 필요 — ' + kb.why);
       } else if (S.pay === 'op') {
         L.push('· 운용리스 ' + S.months + '개월 / 연 ' + (S.mbfKm / 10000) + '만km / 보증금 ' + fmtPct(S.downPct) + '% 기준');
@@ -1825,7 +1835,7 @@
     if (t && mbf && kb) {
       var gap = kb.car - mbf.car;
       var carLine = '차량가 MBF ' + won(mbf.car) + '원 / KB ' + won(kb.car) + '원' + (gap > 0 ? ' (KB는 MBF 금융할인 ' + won(gap) + '원 제외)' : '');
-      if (pay === 'op') el.cmpNote.textContent = carLine + ' · KB는 KB 견적표 2026.12 V1(ver 26.12.04) 잔가표·수식 기준 · 월료 10원 미만 절사 · 취득세·등록비 별도';
+      if (pay === 'op') el.cmpNote.textContent = carLine + ' · KB는 KB 견적표 2026.12(1)(ver 26.12.04) 잔가표·수식 기준 · 월료 10원 미만 절사 · 취득세·부대비용은 월 리스료(취득원가) 포함 · 공채 할인 매도는 초기 별도';
       else if (pay === 'defer') el.cmpNote.textContent = carLine + ' · 유예금은 만기 일시상환 · 취득세·등록비는 별도';
       else el.cmpNote.textContent = carLine + ' · 취득세·등록비는 양쪽 동일하게 별도 · KB 견적표 수식 기준';
     }
@@ -1847,8 +1857,8 @@
     } else if (t) {
       el.kbTermsNote.hidden = false;
       el.kbTermsNote.textContent = pay === 'defer'
-        ? 'KB 견적표 유예리스 시트 기준' + (rsF ? ' · 유예 IRR 6.20% · 제휴 0.44%+0.15%' : ' · 취득세·등록비 별도') + ' · 에이전트 137,092원' + (rsF && kb && kb.ok ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '')
-        : 'KB 견적표 할부금융리스 시트 기준' + (rsF ? ' · IRR 6.20% · 제휴 0.44%+0.15%' : ' · 취득세·등록비 별도') + (pay === 'fl' ? ' · 인지세 포함' : '') + (rsF && kb && kb.ok ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '');
+        ? 'KB 견적표 유예리스 시트 기준' + (rsF ? ' · 유예 IRR 6.20% · 제휴 0.44%+0.15%' : ' · 취득세·등록비 별도') + ' · 에이전트 0.3%' + ' · 인지세 포함' + (rsF && kb && kb.ok ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '')
+        : 'KB 견적표 할부금융리스 시트 기준' + (rsF ? ' · IRR 6.20% · 제휴 0.44%+0.15%' : ' · 취득세·등록비 별도') + (pay === 'inst' ? ' · 인지세 포함' : '') + (rsF && kb && kb.ok ? ' · 고객 금리(TR) ' + kb.rate.toFixed(2) + '%' : '');
       el.kbTermsNote.className = 'kmsg';
     }
 
@@ -1880,7 +1890,7 @@
     el.kbRateSrc.textContent = pay === 'op'
       ? 'KB 견적표 운영기준 IRR 6.20% + 고잔가·보증/선납 가산 + S클래스 0.20% → 고객 금리(TR) 자동 산출'
       : (pay === 'defer' ? 'KB 유예리스 시트 · 유예 IRR 6.20% · 제휴 0.44% + 지정자 0.15%'
-        : 'KB 할부금융리스 시트 · IRR 6.20% · 제휴 0.44% + 지정자 0.15%' + (pay === 'fl' ? ' · 금융리스 인지세' : ''));
+        : 'KB 할부금융리스 시트 · IRR 6.20% · 제휴 0.44% + 지정자 0.15%' + (pay === 'inst' ? ' · 인지세 포함' : ''));
 
     if (pay === 'op') {
       buildKbFeeGrid();
@@ -2960,7 +2970,7 @@
         else fin.push({ k: 'KB캐피탈 금융리스', t: '조건 확인 필요 — ' + kbWhy });
         fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbOk ? won(Math.round(kbx.payTotal)) + '원' : '—') });
         finTable = { cols: cols, rows: frows, monthly: { label: '월 납입금', v: [mMonthly, kMonthly] },
-          note: '총 납입액 MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbOk ? won(Math.round(kbx.payTotal)) + '원' : '—') + ' · 인지세 포함 · 심사 결과에 따라 달라짐' };
+          note: '총 납입액 MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbOk ? won(Math.round(kbx.payTotal)) + '원' : '—') + ' · 심사 결과에 따라 달라짐' };
       } else if (S.pay === 'op') {
         frows.push({ label: '기간', v: [S.months + '개월 · 연 ' + (S.mbfKm / 10000) + '만km', kbOk ? S.months + '개월 · 연 ' + (S.kbKm / 10000) + '만km' : '—'] });
         frows.push({ label: '보증금', v: [fmtPct(S.downPct) + '% (' + won(mbf.down) + '원)', kbOk ? fmtPct(S.downPct) + '% (' + won(kbx.down) + '원)' : '—'] });
@@ -2969,9 +2979,9 @@
         fin.push({ k: 'MBF 운용리스', t: S.months + '개월 · 연 ' + (S.mbfKm / 10000) + '만km · 보증금 ' + fmtPct(S.downPct) + '%(' + won(mbf.down) + '원) · 잔가 ' + mbf.residPct + '%(' + won(mbf.residual) + '원)' + (rs ? ' · 연 ' + S.rateMbf.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(mbf.monthly)) + '원 (CP ' + mbf.pkgPct + '% 별도)' });
         if (kbOk) fin.push({ k: 'KB캐피탈 운용리스', t: S.months + '개월 · 연 ' + (S.kbKm / 10000) + '만km · 보증금 ' + won(kbx.down) + '원 · 잔가 ' + (Math.round(kbx.residRate * 100) / 100) + '%(' + won(kbx.residual) + '원)' + (rs ? ' · 고객금리(TR) ' + kbx.rate.toFixed(2) + '%' : '') + ' → 월 ' + won(Math.round(kbx.monthly)) + '원' });
         else fin.push({ k: 'KB캐피탈 운용리스', t: '조건 확인 필요 — ' + kbWhy });
-        fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbOk ? won(Math.round(kbx.payTotal)) + '원' : '—') + ' (보증금 제외 · 취득세·등록비 별도)' });
+        fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbOk ? won(Math.round(kbx.payTotal)) + '원' : '—') + ' (보증금 제외 · 취득세·부대비용 월 리스료 포함)' });
         finTable = { cols: cols, rows: frows, monthly: { label: '월 납입금', v: [mMonthly, kMonthly] },
-          note: 'CP ' + (mbf.pkgPct || 3) + '% 별도 · 보증금·총 납입액 제외 · 취득세·등록비 별도 · 심사 결과에 따라 달라짐' };
+          note: 'CP ' + (mbf.pkgPct || 3) + '% 별도 · 보증금·총 납입액 제외 · 취득세·부대비용 월 리스료 포함 · 공채 별도 · 심사 결과에 따라 달라짐' };
       }
     }
 
@@ -3054,20 +3064,30 @@
       var ok = isKb ? kbOk : true;
       var isOp = pay === 'op';
       var downLabel = isOp ? '보증금' : '선수금';
+      /* KB 인지세(할부·유예할부): 수수료가 아니라 ② 세금·부대비용에 추가 */
+      var stampAmt = (F && F.stamp) ? F.stamp : 0;
+      var taxRowsV = (isKb ? kbTaxRows : m.taxRows).map(function (r) { return { l: r.l, amt: r.amt }; });
+      if (stampAmt > 0) taxRowsV.push({ l: '인지세', amt: stampAmt });
+      var regAmt = (isKb ? kbReg : m.regSum) + stampAmt;
+      var taxNoteV = isKb ? kbTaxNote : m.taxNote;
+      var carAmt = isKb ? c.carKb : c.car;
+      var totalV = (S.regInclude === false) ? carAmt : (carAmt + regAmt);
+      var totalSubV = (S.regInclude === false) ? '등록비는 별도입니다' : '차량 최종가 ' + won(carAmt) + '원 + 등록비 ' + won(regAmt) + '원';
+      var totalLabelV = m.totalLabel;
       var v = {
         prov: pv, provName: provName, payName: pName, ok: ok, why: ok ? '' : kbWhy,
         badge: isKb ? ('KB캐피탈 ' + pName) : ('MBF ' + pName),
         rrp: m.rrp, optRows: m.optRows, spec: m.spec,
         discRows: isKb ? discRowsKb : m.discRows,
         discount: isKb ? Math.max(0, m.discount - c.mbf) : m.discount,
-        car: isKb ? c.carKb : c.car,
+        car: carAmt,
         carCap: (isKb && c.mbf > 0) ? 'KB캐피탈 기준 차량가' : '',
-        taxRows: isKb ? kbTaxRows : m.taxRows,
-        regSum: isKb ? kbReg : m.regSum,
-        taxNote: isKb ? kbTaxNote : m.taxNote,
-        totalLabel: m.totalLabel,
-        total: isKb ? kbTotal : m.total,
-        totalSub: isKb ? kbTotalSub : m.totalSub,
+        taxRows: taxRowsV,
+        regSum: regAmt,
+        taxNote: taxNoteV,
+        totalLabel: totalLabelV,
+        total: totalV,
+        totalSub: totalSubV,
         finRows: [], monthlyNum: '', monthlyText: '', heroSub: '', capText: '', matText: '', initial: 0, initNote: ''
       };
       if (!ok) return v;
@@ -3091,9 +3111,25 @@
 
       var km = isKb ? S.kbKm : S.mbfKm;
       var periodStr = n + '개월' + (isOp ? ' · 연 ' + (km / 10000) + '만km' : '');
-      var regAmt = isKb ? kbReg : c.reg;
-      var initial = downAmt + prepay + regAmt;
-      var initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + ' + 등록비 ' + won(regAmt) + '원';
+      /* 운용리스: 취득세·부대비용이 취득원가(월 납입금)에 포함 → ② 안내 · 총액은 취득원가(월 납입 기준)로 표시. 공채 할인 매도는 취득원가 미포함(초기 별도) */
+      var bondAmt = 0;
+      if (pay === 'op') {
+        bondAmt = isKb ? (typeof kbBondLoss === 'number' ? kbBondLoss : 0) : (c.bondLoss || 0);
+        if (F && F.A) {
+          v.totalLabel = '취득원가 (월 납입 기준)';
+          v.total = F.A;
+          v.totalSub = '차량 최종가 ' + won(carAmt) + '원 + 취득세·부대비용 ' + won(Math.max(0, F.A - carAmt)) + '원';
+        }
+        v.taxNote = (taxNoteV ? taxNoteV + ' · ' : '') + '운용리스는 취득세·부대비용이 월 납입금(취득원가)에 포함 · 초기 납부 없음' + (bondAmt > 0 ? ' · 공채 할인 매도는 초기 별도' : '');
+      }
+      var initial, initNote;
+      if (pay === 'op') {
+        initial = downAmt + prepay + bondAmt;
+        initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + (bondAmt > 0 ? ' + 공채 할인 매도 ' + won(bondAmt) + '원' : '') + ' (취득세·부대비용 월 납입금 포함)';
+      } else {
+        initial = downAmt + prepay + regAmt;
+        initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + ' + 등록비 ' + won(regAmt) + '원';
+      }
       v.initial = initial;
       v.initNote = initNote;
 
@@ -3423,7 +3459,15 @@
         wrapText(g, v.provName + ' 조건 확인 필요 — ' + v.why, CW - 36).forEach(function (ln) { g.fillText(ln, P + 18, y); y += 38; });
       } else {
         v.finRows.forEach(function (r) {
-          y = row(y, r.l, r.v, r.bold ? { bold: true, bg: '#FAF7EC', h: 56, fs: 27, vfs: 28 } : {});
+          if (r.sub) {
+            y = row(y, r.l, r.v, r.bold ? { bold: true, bg: '#FAF7EC', h: 52, fs: 27, vfs: 28, noline: true } : { h: 44, noline: true });
+            g.fillStyle = '#8A8C90'; g.font = F(400, 19);
+            wrapText(g, r.sub, CW - 36).forEach(function (ln) { y += 25; g.fillText(ln, P + 18, y); });
+            line(P, y + 10, W - P, '#ECE7D8', 1.5);
+            y += 12;
+          } else {
+            y = row(y, r.l, r.v, r.bold ? { bold: true, bg: '#FAF7EC', h: 56, fs: 27, vfs: 28 } : {});
+          }
         });
         y += 20;
         var hh = 132;
