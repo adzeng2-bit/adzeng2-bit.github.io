@@ -1627,8 +1627,10 @@
   /* 이미지 스와치 카드 버튼 — 기존 data-ext/data-wheel/data-seat 속성을 그대로 써서 클릭 핸들러 재사용 */
   function swatchCard(o, on, attr) {
     var base = window.MB_COLOR_BASE || 'assets/img/colors/';
+    var src = o.img || '';
+    if (src && src.indexOf('data:') !== 0) src = (window.MB_COLOR_IMG && window.MB_COLOR_IMG[src]) || (base + src);
     var th;
-    if (o.img) th = '<span class="swc-th"><img src="' + esc(base + o.img) + '" alt="" width="56" height="56" loading="lazy" decoding="async"></span>';
+    if (o.img) th = '<span class="swc-th"><img src="' + esc(src) + '" alt="" width="56" height="56" loading="lazy" decoding="async"></span>';
     else th = '<span class="swc-th swc-noimg">+</span>';
     var costTxt;
     if (o.id === 'std') costTxt = '<i class="free">기본</i>';
