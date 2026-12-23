@@ -537,12 +537,14 @@
     var taxRaw = floor10(base * TAX_RATE);
     var credit = s.creditOn ? Math.min(Math.round((s.creditMan || 0) * 10000), taxRaw) : 0;
     var tax = Math.max(0, taxRaw - credit);
-    var rule = bondRuleFor(s.region, t);
+    /* 운용리스(op)는 MBF·KB 모두 공채 매입 면제(부산 기준) — 선택 지역과 무관하게 0원 고정 */
+    var bondOp = s.pay === 'op';
+    var rule = bondOp ? { rate: 0, exempt: true, note: '운용리스 · 공채 매입 면제(부산 기준) — 0원' } : bondRuleFor(s.region, t);
     var bondAuto = s.bondAuto !== false;
-    var bondRate = bondAuto ? rule.rate : (typeof s.bondRate === 'number' ? s.bondRate : rule.rate);
-    var bond = (bondAuto && rule.fixed) ? rule.fixed : floor5k(base * bondRate / 100);
-    if (bondAuto && rule.credit) bond = Math.max(0, bond - rule.credit);
-    var bondLoss = Math.round(bond * (s.bondDisc || 0) / 100);
+    var bondRate = bondOp ? 0 : (bondAuto ? rule.rate : (typeof s.bondRate === 'number' ? s.bondRate : rule.rate));
+    var bond = bondOp ? 0 : ((bondAuto && rule.fixed) ? rule.fixed : floor5k(base * bondRate / 100));
+    if (!bondOp && bondAuto && rule.credit) bond = Math.max(0, bond - rule.credit);
+    var bondLoss = bondOp ? 0 : Math.round(bond * (s.bondDisc || 0) / 100);
     var etc = Math.max(0, Math.round(s.etc || 0));
     var reg = tax + bondLoss + etc;
     var total = car + (s.regInclude === false ? 0 : reg);
@@ -1001,7 +1003,7 @@
     if (extraOther > 0) L.push('· 추가 할인 -' + won(extraOther) + '원' + ((c.extraPct - c.stockPct) > 0 ? ' (' + pctText(round1(c.extraPct - c.stockPct)) + ')' : ''));
     L.push('· 최종 차량가 ' + won(c.car) + '원' + (c.mbf ? ' (MBF 금융할인 ' + won(c.mbf) + '원 포함 · KB캐피탈 기준 ' + won(c.carKb) + '원)' : ''));
     L.push('· 취득세 ' + won(c.tax) + '원' + (c.credit ? ' (감면 ' + won(c.credit) + '원 반영)' : ''));
-    L.push('· 공채 할인 매도 (' + S.region + ') ' + won(c.bondLoss) + '원');
+    L.push(S.pay === 'op' ? '· 공채 매입 면제 (부산 기준) 0원' : ('· 공채 할인 매도 (' + S.region + ') ' + won(c.bondLoss) + '원'));
     L.push('· 부대비용 ' + won(c.etc) + '원');
     L.push('· 등록비 합계 ' + won(c.reg) + '원');
     L.push((S.regInclude === false ? '· 차량 최종가 ' : '· 예상 총 구매비용 ') + won(c.total) + '원');
@@ -1835,7 +1837,7 @@
     if (t && mbf && kb) {
       var gap = kb.car - mbf.car;
       var carLine = '차량가 MBF ' + won(mbf.car) + '원 / KB ' + won(kb.car) + '원' + (gap > 0 ? ' (KB는 MBF 금융할인 ' + won(gap) + '원 제외)' : '');
-      if (pay === 'op') el.cmpNote.textContent = carLine + ' · KB는 KB 견적표 2026.12(1)(ver 26.12.04) 잔가표·수식 기준 · 월료 10원 미만 절사 · 취득세·부대비용은 월 리스료(취득원가) 포함 · 공채 할인 매도는 초기 별도';
+      if (pay === 'op') el.cmpNote.textContent = carLine + ' · KB는 KB 견적표 2026.12(1)(ver 26.12.04) 잔가표·수식 기준 · 월료 10원 미만 절사 · 취득세·부대비용은 월 리스료(취득원가) 포함 · 공채 매입 면제(부산 기준) 0원';
       else if (pay === 'defer') el.cmpNote.textContent = carLine + ' · 유예금은 만기 일시상환 · 취득세·등록비는 별도';
       else el.cmpNote.textContent = carLine + ' · 취득세·등록비는 양쪽 동일하게 별도 · KB 견적표 수식 기준';
     }
@@ -2082,9 +2084,12 @@
       el.creditInput.value = String(S.creditMan);
       el.creditInput.disabled = !S.creditOn;
     }
+    var opBond = S.pay === 'op';
     if (c) {
-      var rule = t ? bondRuleFor(S.region, t) : null;
-      if (S.bondAuto === false) {
+      var rule = (t && !opBond) ? bondRuleFor(S.region, t) : null;
+      if (opBond) {
+        el.bondDesc.textContent = c.bondNote;
+      } else if (S.bondAuto === false) {
         el.bondDesc.textContent = S.region + ' · 매입률 직접 입력 ' + c.bondRate + '%' + (rule ? ' (자동 ' + rule.rate + '%)' : '');
       } else {
         el.bondDesc.textContent = c.bondNote;
@@ -2092,15 +2097,18 @@
       el.bondAmt.textContent = won(c.bond) + '원';
       el.regAmt.textContent = won(c.reg) + '원';
     } else {
-      el.bondDesc.textContent = '차량가 기준 × 매입률 · ' + S.region;
+      el.bondDesc.textContent = opBond ? '운용리스 · 공채 매입 면제(부산 기준) — 0원' : ('차량가 기준 × 매입률 · ' + S.region);
       el.bondAmt.textContent = '—';
       el.regAmt.textContent = '—';
     }
-    el.discTxt.textContent = S.bondDisc + '%';
+    el.discTxt.textContent = opBond ? '—' : (S.bondDisc + '%');
+    if (el.regionSel) { el.regionSel.disabled = opBond; el.regionSel.value = opBond ? '부산' : S.region; }
+    if (el.bondRate) el.bondRate.disabled = opBond;
+    if (el.discDown) el.discDown.disabled = opBond;
+    if (el.discUp) el.discUp.disabled = opBond;
     el.regSw.classList.toggle('on', S.regInclude !== false);
     if (document.activeElement !== el.etcInput) el.etcInput.value = String(Math.round(S.etc || 0));
-    if (document.activeElement !== el.bondRate) el.bondRate.value = String(c ? c.bondRate : S.bondRate);
-    if (el.regionSel.value !== S.region) el.regionSel.value = S.region;
+    if (document.activeElement !== el.bondRate) el.bondRate.value = opBond ? '0' : String(c ? c.bondRate : S.bondRate);
 
     // total
     if (c) {
@@ -2913,8 +2921,11 @@
     discRows.forEach(function (r) { delete r.kind; });
     discRowsKb.forEach(function (r) { delete r.kind; });
 
-    /* ② 세금 · 부대비용 */
-    var taxRows = [
+    /* ② 세금 · 부대비용 — 운용리스(op)는 공채 매입 면제(부산 기준) 0원이라 공채 줄을 넣지 않는다 */
+    var taxRows = S.pay === 'op' ? [
+      { l: '취득세 7%', amt: c.tax },
+      { l: '부대비용', amt: c.etc }
+    ] : [
       { l: '취득세 7%', amt: c.tax },
       { l: '공채 할인 매도 · ' + S.region, amt: c.bondLoss },
       { l: '부대비용', amt: c.etc }
@@ -2981,7 +2992,7 @@
         else fin.push({ k: 'KB캐피탈 운용리스', t: '조건 확인 필요 — ' + kbWhy });
         fin.push({ k: '총 납입액', t: 'MBF ' + won(Math.round(mbf.payTotal)) + '원 / KB ' + (kbOk ? won(Math.round(kbx.payTotal)) + '원' : '—') + ' (보증금 제외 · 취득세·부대비용 월 리스료 포함)' });
         finTable = { cols: cols, rows: frows, monthly: { label: '월 납입금', v: [mMonthly, kMonthly] },
-          note: 'CP ' + (mbf.pkgPct || 3) + '% 별도 · 보증금·총 납입액 제외 · 취득세·부대비용 월 리스료 포함 · 공채 별도 · 심사 결과에 따라 달라짐' };
+          note: 'CP ' + (mbf.pkgPct || 3) + '% 별도 · 보증금·총 납입액 제외 · 취득세·부대비용 월 리스료 포함 · 공채 매입 면제(부산 기준) 0원 · 심사 결과에 따라 달라짐' };
       }
     }
 
@@ -2990,15 +3001,21 @@
     if (S.pay !== 'cash') {
       var kbp = kbBaseParts(t, S);
       var kbBase = c.carKb / 1.1;
-      var rkb = bondRuleFor(S.region, t);
-      var kbAuto = S.bondAuto !== false;
-      var kbBRate = kbAuto ? rkb.rate : (typeof S.bondRate === 'number' ? S.bondRate : rkb.rate);
-      var kbBond = (kbAuto && rkb.fixed) ? rkb.fixed : floor5k(kbBase * kbBRate / 100);
-      if (kbAuto && rkb.credit) kbBond = Math.max(0, kbBond - rkb.credit);
-      var kbBondLoss = Math.round(kbBond * (S.bondDisc || 0) / 100);
+      var kbBondLoss = 0;
+      if (S.pay !== 'op') {
+        var rkb = bondRuleFor(S.region, t);
+        var kbAuto = S.bondAuto !== false;
+        var kbBRate = kbAuto ? rkb.rate : (typeof S.bondRate === 'number' ? S.bondRate : rkb.rate);
+        var kbBond = (kbAuto && rkb.fixed) ? rkb.fixed : floor5k(kbBase * kbBRate / 100);
+        if (kbAuto && rkb.credit) kbBond = Math.max(0, kbBond - rkb.credit);
+        kbBondLoss = Math.round(kbBond * (S.bondDisc || 0) / 100);
+      }
       var kbEtc = Math.max(0, Math.round(S.etc || 0));
       kbReg = kbp.tax + kbBondLoss + kbEtc;
-      kbTaxRows = [
+      kbTaxRows = S.pay === 'op' ? [
+        { l: '취득세 7%', amt: kbp.tax },
+        { l: '부대비용', amt: kbEtc }
+      ] : [
         { l: '취득세 7%', amt: kbp.tax },
         { l: '공채 할인 매도 · ' + S.region, amt: kbBondLoss },
         { l: '부대비용', amt: kbEtc }
@@ -3111,21 +3128,20 @@
 
       var km = isKb ? S.kbKm : S.mbfKm;
       var periodStr = n + '개월' + (isOp ? ' · 연 ' + (km / 10000) + '만km' : '');
-      /* 운용리스: 취득세·부대비용이 취득원가(월 납입금)에 포함 → ② 안내 · 총액은 취득원가(월 납입 기준)로 표시. 공채 할인 매도는 취득원가 미포함(초기 별도) */
-      var bondAmt = 0;
+      /* 운용리스: 취득세·부대비용이 취득원가(월 납입금)에 포함 → ② 안내 · 총액은 취득원가(월 납입 기준)로 표시.
+         공채는 MBF·KB 모두 매입 면제(부산 기준) 0원 고정 → 초기납입금은 보증금(+선납리스료)만 */
       if (pay === 'op') {
-        bondAmt = isKb ? (typeof kbBondLoss === 'number' ? kbBondLoss : 0) : (c.bondLoss || 0);
         if (F && F.A) {
           v.totalLabel = '취득원가 (월 납입 기준)';
           v.total = F.A;
           v.totalSub = '차량 최종가 ' + won(carAmt) + '원 + 취득세·부대비용 ' + won(Math.max(0, F.A - carAmt)) + '원';
         }
-        v.taxNote = (taxNoteV ? taxNoteV + ' · ' : '') + '운용리스는 취득세·부대비용이 월 납입금(취득원가)에 포함 · 초기 납부 없음' + (bondAmt > 0 ? ' · 공채 할인 매도는 초기 별도' : '');
+        v.taxNote = (taxNoteV ? taxNoteV + ' · ' : '') + '운용리스는 취득세·부대비용이 월 납입금(취득원가)에 포함 · 초기 납부 없음 · 공채 매입 면제(부산 기준) 0원';
       }
       var initial, initNote;
       if (pay === 'op') {
-        initial = downAmt + prepay + bondAmt;
-        initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + (bondAmt > 0 ? ' + 공채 할인 매도 ' + won(bondAmt) + '원' : '') + ' (취득세·부대비용 월 납입금 포함)';
+        initial = downAmt + prepay;
+        initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + ' (취득세·부대비용 월 납입금 포함)';
       } else {
         initial = downAmt + prepay + regAmt;
         initNote = downLabel + ' ' + won(downAmt) + '원' + (prepay > 0 ? ' + 선납리스료 ' + won(prepay) + '원' : '') + ' + 등록비 ' + won(regAmt) + '원';
