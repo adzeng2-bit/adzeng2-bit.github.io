@@ -1226,7 +1226,7 @@
       'mbfSw', 'extraPctTxt', 'extraWonTxt', 'extraChips', 'extraRange', 'extraAmt', 'taxDesc', 'taxAmt',
       'creditRow', 'creditDesc', 'creditWrap', 'creditInput', 'creditSw',
       'custName', 'custColor', 'custWheel', 'custSeat', 'seatPickWrap', 'seatChips', 'seatNote', 'swFoot', 'seatAmt',
-      'extChips', 'wheelChips', 'extAmt', 'wheelAmt', 'selSeat', 'validChip', 'optList', 'optAdd', 'optTxt', 'autoOptNote', 'autoOptChips',
+      'extChips', 'wheelChips', 'extAmt', 'wheelAmt', 'colorEmptyNote', 'colorManual', 'selSeat', 'validChip', 'optList', 'optAdd', 'optTxt', 'autoOptNote', 'autoOptChips',
       'stockGrid', 'stockPctTxt', 'stockWonTxt', 'oldShowBtn',
       'regionSel', 'bondRate', 'bondDesc', 'bondAmt', 'discDown', 'discUp', 'discTxt', 'etcInput',
       'regAmt', 'regSw', 'docBtn', 'qsheet', 'docWrap', 'docStatus', 'docTabs', 'docSaveMbf', 'docSaveKb', 'docSaveCash', 'docCopy',
@@ -1551,12 +1551,16 @@
     if (!t || !el.seatPickWrap) {
       if (el.seatPickWrap) el.seatPickWrap.hidden = true;
       if (el.selSeat) el.selSeat.hidden = true;
+      if (el.colorEmptyNote) el.colorEmptyNote.hidden = false;
+      if (el.colorManual) el.colorManual.hidden = true;
       return;
     }
     var opts = seatOptionsFor(t);
     var eopts = extOptionsFor(t), wopts = wheelOptionsFor(t);
     var swExt = !!mbSwatchList(t, 'paints'), swWheel = !!mbSwatchList(t, 'wheels'), swSeat = !!mbSwatchList(t, 'seats');
     el.seatPickWrap.hidden = false;
+    if (el.colorEmptyNote) el.colorEmptyNote.hidden = true;
+    if (el.colorManual) el.colorManual.hidden = false;
     if (el.extChips) {
       el.extChips.className = swExt ? 'swatches' : 'chips mini';
       el.extChips.innerHTML = swExt ? eopts.map(function (o) { return swatchCard(o, S.extId === o.id, 'ext'); }).join('')
@@ -2519,7 +2523,8 @@
     render();
     renderList();
     if (scroll) {
-      var target = document.querySelector('.sec-total');
+      /* 01 차량 선택 카드 + 바로 아래 02 색상 섹션이 한 화면에 이어지도록 */
+      var target = document.querySelector('.sec-car');
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }

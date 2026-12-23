@@ -124,9 +124,11 @@ body{
 .seat-head .rs{margin:0;font-size:10px;color:var(--dim-2)}
 .seat-amt{font-size:12.5px;color:var(--dim-2);font-weight:600;flex:0 0 auto}
 .seat-amt.on{color:var(--gold)}
-/* 차량 카드(01) 안에 들어간 시트 선택 — 카드 안에서는 점선 박스 대신 구분선 */
-.sel .seat{margin:11px 0 0;padding:11px 0 0;border:0;border-top:1px dashed var(--gold-line);border-radius:0;background:none}
-.sel .seat-head{margin-bottom:8px}
+/* 02 색상 섹션(외장·휠·시트) — 섹션 자체가 카드이므로 안쪽 점선 박스 제거 */
+.sec-color .seat{margin:0;padding:0;border:0;border-radius:0;background:none}
+.sec-color .seat-head{margin-bottom:8px}
+.color-manual{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.color-manual .rl .rs{display:inline;margin:0 0 0 5px}
 /* ---------- image swatches (공식 컨피규레이터 색상·시트·휠) ---------- */
 .swatches{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 8px;margin:0 -4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .swatches::-webkit-scrollbar{display:none}
@@ -458,11 +460,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 /* ---------- wide ---------- */
 @media (min-width:900px){
   body{padding-bottom:110px}
-  .wrap{max-width:1080px;display:grid;grid-template-columns:1.02fr .98fr;grid-template-areas:"mast mast" "car total" "cust total" "disc fin" "tax fin" "note note";gap:0 14px;padding:0 6px 30px;align-items:start}
+  .wrap{max-width:1080px;display:grid;grid-template-columns:1.02fr .98fr;grid-template-areas:"mast mast" "car total" "color total" "cust fin" "disc fin" "tax fin" "note note";gap:0 14px;padding:0 6px 30px;align-items:start}
   .mast{grid-area:mast;padding:34px 8px 20px}
+  .wrap>*{min-width:0}
   .mast h1{font-size:32px}
   .sec{margin:0 0 14px}
-  .sec-cust{grid-area:cust}.sec-car{grid-area:car}.sec-disc{grid-area:disc}.sec-tax{grid-area:tax}
+  .sec-cust{grid-area:cust}.sec-car{grid-area:car}.sec-color{grid-area:color}.sec-disc{grid-area:disc}.sec-tax{grid-area:tax}
   .sec-total{grid-area:total}.sec-fin{grid-area:fin}.sec-note{grid-area:note}
   .bar{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(8,9,10,.9),rgba(8,9,10,.99))}
   .bar-in{max-width:1080px}
@@ -484,7 +487,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </header>
 
   <section class="sec sec-car">
-    <div class="sec-head"><span class="no">01</span><h2>차종 · 트림</h2><button class="link" id="changeBtn" type="button" hidden>변경</button></div>
+    <div class="sec-head"><span class="no">01</span><h2>차량 선택</h2><button class="link" id="changeBtn" type="button" hidden>변경</button></div>
 
     <div class="sel" id="selCard" hidden>
       <div class="sel-top">
@@ -500,25 +503,6 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       </div>
 
       <p class="sel-seat" id="selSeat" hidden></p>
-      <div class="seat" id="seatPickWrap" hidden>
-        <div class="pickrow">
-          <p class="rl">외장 색상</p>
-          <span class="num seat-amt" id="extAmt">+0원</span>
-        </div>
-        <div class="chips mini" id="extChips"></div>
-        <div class="pickrow">
-          <p class="rl">휠</p>
-          <span class="num seat-amt" id="wheelAmt">+0원</span>
-        </div>
-        <div class="chips mini" id="wheelChips"></div>
-        <div class="pickrow">
-          <p class="rl">시트</p>
-          <span class="num seat-amt" id="seatAmt">+0원</span>
-        </div>
-        <div class="chips mini" id="seatChips"></div>
-        <p class="rs" id="seatNote"></p>
-        <p class="rs swc-foot" id="swFoot" hidden></p>
-      </div>
     </div>
 
     <div id="pickBody">
@@ -532,30 +516,58 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     </div>
   </section>
 
+  <section class="sec sec-color" id="colorSec">
+    <div class="sec-head"><span class="no">02</span><h2>외장 색상 · 휠 · 시트</h2></div>
+    <p class="rs" id="colorEmptyNote" style="margin:0">01에서 차량을 먼저 선택하면 공식 컨피규레이터 이미지로 외장 색상·휠·시트를 고를 수 있습니다.</p>
+    <div class="seat" id="seatPickWrap" hidden>
+      <div class="pickrow">
+        <p class="rl">외장 색상</p>
+        <span class="num seat-amt" id="extAmt">+0원</span>
+      </div>
+      <div class="chips mini" id="extChips"></div>
+      <div class="pickrow">
+        <p class="rl">휠</p>
+        <span class="num seat-amt" id="wheelAmt">+0원</span>
+      </div>
+      <div class="chips mini" id="wheelChips"></div>
+      <div class="pickrow">
+        <p class="rl">시트</p>
+        <span class="num seat-amt" id="seatAmt">+0원</span>
+      </div>
+      <div class="chips mini" id="seatChips"></div>
+      <p class="rs" id="seatNote"></p>
+      <p class="rs swc-foot" id="swFoot" hidden></p>
+    </div>
+    <div class="block color-manual" id="colorManual" hidden>
+      <p class="rl">직접 입력 <span class="rs">선택 — 시트 코드·색상명으로 찾기</span></p>
+      <div class="crow">
+        <label for="custColor">외장</label>
+        <input id="custColor" type="text" placeholder="예: 옵시디안 블랙 (선택)" autocomplete="off">
+      </div>
+      <div class="crow">
+        <label for="custWheel">휠</label>
+        <input id="custWheel" type="text" placeholder="예: 19인치 AMG 5트윈 스포크 (선택)" autocomplete="off">
+      </div>
+      <div class="crow">
+        <label for="custSeat">시트</label>
+        <input id="custSeat" type="text" placeholder="예: 105A 아이보리 베이지/블랙 (선택)" autocomplete="off">
+      </div>
+      <p class="rs" style="margin-top:8px">외장·휠·시트를 누르면 유료 옵션 금액이 차량가에 바로 합산됩니다. 시트 코드(105A · 204/205 · PK2 …)를 직접 적어도 금액이 잡힙니다.</p>
+    </div>
+  </section>
+
   <section class="sec sec-cust">
-    <div class="sec-head"><span class="no">02</span><h2>고객 · 색상 · 견적 정보</h2><span class="chip-static" id="validChip">유효기간 12/31</span></div>
+    <div class="sec-head"><span class="no">03</span><h2>고객 정보</h2><span class="chip-static" id="validChip">유효기간 12/31</span></div>
     <div class="crow">
       <label for="custName">고객명</label>
       <input id="custName" type="text" placeholder="견적서에 '○○ 고객님'으로 표기" autocomplete="off" autocapitalize="off">
     </div>
-    <div class="crow">
-      <label for="custColor">외장</label>
-      <input id="custColor" type="text" placeholder="예: 옵시디안 블랙 (선택)" autocomplete="off">
-    </div>
-    <div class="crow">
-      <label for="custWheel">휠</label>
-      <input id="custWheel" type="text" placeholder="예: 19인치 AMG 5트윈 스포크 (선택)" autocomplete="off">
-    </div>
-    <div class="crow">
-      <label for="custSeat">시트</label>
-      <input id="custSeat" type="text" placeholder="예: 105A 아이보리 베이지/블랙 (선택)" autocomplete="off">
-    </div>
-    <p class="rs" style="margin-top:6px"><b style="color:var(--gold)">01 차종 카드</b>의 차량가 아래에서 외장·휠·시트를 고르면 유료 옵션 금액이 차량가에 자동 합산됩니다. 시트 코드(105A · 204/205 · PK2 …)를 직접 적어도 금액이 잡힙니다.</p>
+    <p class="rs" style="margin-top:6px">외장·휠·시트는 <b style="color:var(--gold)">02</b>에서 고르며, 고르면 유료 옵션 금액이 차량가에 자동 합산됩니다.</p>
     <p class="rs" style="margin-top:9px">담당자 임정빈 · 영업2팀 · 분당정자 전시장 — 견적서에 자동 기재</p>
   </section>
 
   <section class="sec sec-disc">
-    <div class="sec-head"><span class="no">03</span><h2>결제 방식 · 할인</h2></div>
+    <div class="sec-head"><span class="no">04</span><h2>결제 방식 · 할인</h2></div>
 
     <div class="seg seg-5" id="paySeg">
       <button type="button" data-pay="cash">현금</button>
@@ -604,12 +616,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <div class="chips mini" id="autoOptChips" hidden style="margin-top:7px"></div>
       <p class="rs" id="autoOptNote" style="margin-top:6px;color:var(--gold)" hidden></p>
       <button class="btn-ghost" id="optAdd" type="button" style="margin-top:9px;padding:10px;font-size:12px">+ 옵션 추가 (옵션명 · 금액)</button>
-      <p class="rs" style="margin-top:7px">차량가·유료시트·필수옵션을 항목별 부가세 제외(×0.90909091 원 단위 반올림)로 합산한 뒤 캠페인별 % 할인(원 단위 올림)을 적용하고, 공급가액에 부가세 10%(원 단위 반올림)를 더해 만원 미만은 절사합니다(STS 산식). 시트는 <b style="color:var(--gold)">01 차종 카드</b>의 차량가 아래에서 고릅니다.</p>
+      <p class="rs" style="margin-top:7px">차량가·유료시트·필수옵션을 항목별 부가세 제외(×0.90909091 원 단위 반올림)로 합산한 뒤 캠페인별 % 할인(원 단위 올림)을 적용하고, 공급가액에 부가세 10%(원 단위 반올림)를 더해 만원 미만은 절사합니다(STS 산식). 시트는 <b style="color:var(--gold)">02 외장 색상 · 휠 · 시트</b>에서 고릅니다.</p>
     </div>
   </section>
 
   <section class="sec sec-tax">
-    <div class="sec-head"><span class="no">04</span><h2>취등록 · 인도</h2></div>
+    <div class="sec-head"><span class="no">05</span><h2>취등록 · 인도</h2></div>
     <div class="rows">
       <div class="row">
         <div class="row-l"><p class="rl">취득세 7%</p><p class="rs" id="taxDesc">차량가 ÷ 1.1(VAT 제외) —</p></div>
@@ -661,7 +673,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </section>
 
   <section class="sec sec-total">
-    <div class="sec-head"><span class="no">05</span><h2>예상 총 인도금</h2></div>
+    <div class="sec-head"><span class="no">06</span><h2>예상 총 인도금</h2></div>
 
     <div class="total">
       <p class="total-label">Total · 출고 시 예상</p>
@@ -680,7 +692,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </section>
 
   <section class="sec sec-fin">
-    <div class="sec-head"><span class="no">06</span><h2>금융 시뮬레이터</h2></div>
+    <div class="sec-head"><span class="no">07</span><h2>금융 시뮬레이터</h2></div>
 
     <div class="seg seg-5" id="paySeg2" style="margin-bottom:12px">
       <button type="button" data-pay="cash">현금</button>
@@ -847,7 +859,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </section>
 
   <section class="sec sec-note">
-    <div class="sec-head"><span class="no">07</span><h2>12월 프로모션 메모</h2></div>
+    <div class="sec-head"><span class="no">08</span><h2>12월 프로모션 메모</h2></div>
     <ul class="notes">
       <li><b>MY27 S-Class (S→S 재구매)</b> — 기존 S클래스 보유 시 <b>S→S 재구매 +4%</b>(취득세 지원) + <b>재구매 +2%</b> + <b>S→S 트레이드인 +3%</b>(최대 +9%) 및 <b>50만원 주유바우처</b>. 일반 벤츠 재구매는 +2%(트레이드인 +1%).</li>
       <li><b>재구매(Cash Retention) +1~2% · +9%</b> — TEV+(S·GLS·G·EQS·SL·GT·AMG 35/43/45/53/63)는 <b>+2%</b>, 그 외 모델은 +1%. MY26 마이바흐 S 680·GLS 600·EQS 680은 재구매 +9% 또는 타브랜드(Conquest) +7% 택1.</li>
@@ -924,9 +936,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </div>
 </div>
 
-<script src="assets/js/calc-data.js?v=20261223i"></script>
-<script src="assets/js/kb-data.js?v=20261223i"></script>
-<script src="assets/js/mb-colors.js?v=20261223i"></script>
-<script src="assets/js/calc-app.js?v=20261223i"></script>
+<script src="assets/js/calc-data.js?v=20261223j"></script>
+<script src="assets/js/kb-data.js?v=20261223j"></script>
+<script src="assets/js/mb-colors.js?v=20261223j"></script>
+<script src="assets/js/calc-app.js?v=20261223j"></script>
 </body>
 </html>
