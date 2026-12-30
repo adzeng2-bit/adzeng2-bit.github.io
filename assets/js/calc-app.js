@@ -1227,7 +1227,7 @@
       'mbfSw', 'extraPctTxt', 'extraWonTxt', 'extraChips', 'extraRange', 'extraAmt', 'taxDesc', 'taxAmt',
       'creditRow', 'creditDesc', 'creditWrap', 'creditInput', 'creditSw',
       'custName', 'custColor', 'custWheel', 'custSeat', 'seatPickWrap', 'seatChips', 'seatNote', 'swFoot', 'seatAmt',
-      'extChips', 'wheelChips', 'extAmt', 'wheelAmt', 'colorEmptyNote', 'colorManual', 'selSeat', 'validChip', 'optList', 'optAdd', 'optTxt', 'autoOptNote', 'autoOptChips',
+      'extChips', 'wheelChips', 'extAmt', 'wheelAmt', 'colorEmptyNote', 'colorManual', 'selSeat', 'selNote', 'validChip', 'optList', 'optAdd', 'optTxt', 'autoOptNote', 'autoOptChips',
       'stockGrid', 'stockPctTxt', 'stockWonTxt', 'oldShowBtn',
       'regionSel', 'bondRate', 'bondDesc', 'bondAmt', 'discDown', 'discUp', 'discTxt', 'etcInput',
       'regAmt', 'regSw', 'docBtn', 'qsheet', 'docWrap', 'docStatus', 'docTabs', 'docSaveMbf', 'docSaveKb', 'docSaveCash', 'docCopy',
@@ -1721,6 +1721,7 @@
             '<span class="t-name">' + e.name + '</span>' +
             '<span class="t-meta"><b>MY' + e.my + '</b><i>' + fuelTag(e.fuel) + '</i>' +
               (off ? '<em>' + off + '</em>' : '<em class="none">할인 없음</em>') +
+              (e.note ? '<span class="t-ntag">' + esc(e.note.tag || '비고') + '</span>' : '') +
             '</span>' +
           '</span>' +
           '<span class="t-r">' +
@@ -1731,6 +1732,28 @@
       );
     });
     el.trimList.innerHTML = html.join('');
+  }
+
+  /* ------- 비고(특별 캠페인 등) ---- */
+  function noteBoxHtml(n) {
+    if (!n) return '';
+    var h = '<div class="sn-head">' +
+      (n.tag ? '<span class="sn-tag">' + esc(n.tag) + '</span>' : '') +
+      '<b class="sn-title">' + esc(n.title || '') + '</b></div>';
+    if (n.headline) h += '<p class="sn-hl">' + esc(n.headline) + (n.diff ? '<span>' + esc(n.diff) + '</span>' : '') + '</p>';
+    if (n.card && !n.headline) h += '<p class="sn-card">' + esc(n.card) + '</p>';
+    if (n.sub) h += '<p class="sn-sub">' + esc(n.sub) + '</p>';
+    if (n.rows && n.rows.length) {
+      h += '<div class="sn-rows">';
+      n.rows.forEach(function (r) {
+        h += '<div class="sn-row"><p class="sn-rk">' + esc(r.k) + (r.v ? '<span>' + esc(r.v) + '</span>' : '') + '</p>';
+        (r.lines || []).forEach(function (ln) { h += '<p class="sn-line">' + esc(ln) + '</p>'; });
+        h += '</div>';
+      });
+      h += '</div>';
+    }
+    if (n.foot) h += '<p class="sn-foot">' + esc(n.foot) + '</p>';
+    return h;
   }
 
   /* ------- selected card ------- */
@@ -1762,6 +1785,10 @@
       el.selBadge.textContent = '할인 없음';
       el.selBadge.className = 'badge dim';
       el.selHint.textContent = '추가 할인 직접 입력';
+    }
+    if (el.selNote) {
+      if (t.note) { el.selNote.hidden = false; el.selNote.innerHTML = noteBoxHtml(t.note); }
+      else { el.selNote.hidden = true; el.selNote.innerHTML = ''; }
     }
     el.pickBody.hidden = true;
     el.changeBtn.hidden = false;
