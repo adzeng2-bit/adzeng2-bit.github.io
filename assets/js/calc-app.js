@@ -222,10 +222,9 @@
   /* 12월 MBF 특별할부 0% 무이자 조건표 (12월 MBF 조건표 p.4·p.10)
      terms = 0%가 되는 기간(개월), down = 필요한 선수금(%). */
   var FREE_RULES = [
-    /* 24개월 · 선수금 75% */
-    { re: /^E 200 (EXCLUSIVE|AMG LINE)/i, my: ['26', '27'], terms: [24], down: 75 },
+    /* 2027년 1월 MBM 금리표(26~28쪽) 무이자할부 — 1월 종료: E 200(26·27MY)·27MY GLC 300 4M CP·MY26 AMG E 53·27MY V 300 d */
+    /* 24개월 · 선수금 75% / 65% */
     { re: /^E 300 4MATIC (EXCLUSIVE|AMG LINE)/i, my: ['27'], terms: [24], down: 75 },
-    /* 24개월 · 선수금 65% — 26MY */
     { re: /^E 300 4MATIC (EXCLUSIVE|AMG LINE)/i, my: ['26'], terms: [24], down: 65 },
     { re: /^S 450 4MATIC(?!.*LONG)/i, my: ['26'], terms: [24], down: 65 },
     { re: /^GLC 300 4MATIC/i, my: ['26'], terms: [24], down: 65 },
@@ -235,16 +234,13 @@
     { re: /^GLS 450 4MATIC/i, my: ['26'], terms: [24], down: 65 },
     { re: /^GLS 580 4MATIC/i, my: ['26'], terms: [24], down: 65 },
     { re: /^MAYBACH GLS 600/i, my: ['26'], terms: [24], down: 65 },
-    /* 24개월 · 선수금 65% — 27MY */
-    { re: /^GLC 300 4MATIC COUP/i, my: ['27'], terms: [24], down: 65 },
-    { re: /^V 300 d 4MATIC/i, my: ['27'], terms: [24], down: 65 },
-    /* AMG 특별할부 24·36·48개월 · 선수금 65% */
+    /* AMG 특별할부 24·36·48개월 · 선수금 65% (AMG E 53은 1월 종료) */
     { re: /^(MERCEDES-)?AMG GLB 35/i, my: ['26'], terms: [24, 36, 48], down: 65 },
-    { re: /^(MERCEDES-)?AMG E 53/i, my: ['26'], terms: [24, 36, 48], down: 65 },
     { re: /^(MERCEDES-)?AMG S 63/i, my: ['26'], terms: [24, 36, 48], down: 65 },
     { re: /^(MERCEDES-)?AMG GLE 53/i, my: ['26'], terms: [24, 36, 48], down: 65 },
     { re: /^(MERCEDES-)?AMG GLS 63/i, my: ['26'], terms: [24, 36, 48], down: 65 },
-    { re: /^(MERCEDES-)?AMG G 63/i, my: ['26', '27'], terms: [24, 36, 48], down: 65 }
+    /* 1월: AMG G 63 24·36개월만 (48개월 종료) */
+    { re: /^(MERCEDES-)?AMG G 63/i, my: ['26', '27'], terms: [24, 36], down: 65 }
   ];
   /* 이 트림의 0% 무이자 조건 { terms, down } — 없으면 null */
   function freeInterestFor(t) {
@@ -386,7 +382,7 @@
     return Math.max(0, round2(base + adj));
   }
   function rateNoteFor(t, s) {
-    if (!t) return '차종을 선택하면 12월 금리표가 들어갑니다';
+    if (!t) return '차종을 선택하면 1월 금리표가 들어갑니다';
     s = s || S;
     var months = s.months, down = s.downPct || 0;
     var fi = freeInterestFor(t);
@@ -412,7 +408,7 @@
       }
     }
     var base2 = typeof t.r === 'number' ? t.r : STANDARD_RATE;
-    var note = '12월 금리표 ' + base2.toFixed(2) + '% (60개월·선수금 30%) + 기간·선수금 보정 · 판매왕 실측 없음';
+    var note = '1월 금리표 ' + base2.toFixed(2) + '% (60개월·선수금 30%) + 기간·선수금 보정 · 판매왕 실측 없음';
     if (k2kFree(t)) note += ' · S 재구매(K2K)면 24개월 0% 별도';
     return note;
   }
@@ -1090,27 +1086,33 @@
       /^GLS /.test(t.name) || /^EQS /.test(t.name);
   }
   function conquestPct(t) {
-    if (t.my === '26' && /Maybach S 680|Maybach GLS 600|Maybach EQS 680/.test(t.name)) return 7;
+    if (t.my === '26' && /Maybach S 680|Maybach GLS 600|Maybach EQS 680|Maybach SL 680/.test(t.name)) return 7;
+    if (t.my === '26' && /^EQS 580 4MATIC SUV/.test(t.name)) return 7;
     if (isMy27S(t)) return 2;
     if (t.my === '27' && /^V 300 d/.test(t.name)) return 2;
     if ((t.cls === 'GLC' || /^AMG GLC /.test(t.name)) && t.fuel !== '전기') return 1;
     if ((t.cls === 'GLE' && !/^GLS /.test(t.name)) || /^AMG GLE /.test(t.name)) return 1;
     return 0;
   }
+  function isE300Tradeup(t) {
+    return (t.my === '26' || t.my === '27') && /^E 300 4MATIC (EXCLUSIVE|AMG LINE)/i.test(t.name);
+  }
   function chipsFor(t) {
     var list = [];
-    if (isMy27S(t)) list.push({ id: 's_ret', label: 'S→S 재구매 +4%', pct: 4 });
-    var rep = (t.my === '26' && /Maybach S 680|Maybach GLS 600|Maybach EQS 680/.test(t.name)) ? 9 : (isTevPlus(t) ? 2 : 1);
+    if (isMy27S(t)) list.push({ id: 's_ret', label: 'K2K 재구매 +4%', pct: 4 });
+    var rep = (t.my === '26' && /Maybach S 680|Maybach GLS 600|Maybach EQS 680|Maybach SL 680/.test(t.name)) ? 9
+      : ((t.my === '26' && /^EQS 580 4MATIC SUV/.test(t.name)) ? 9 : (isTevPlus(t) ? 2 : 1));
     list.push({ id: 'rep', label: '재구매 +' + rep + '%', pct: rep });
     if (isMy27S(t)) {
-      list.push({ id: 's_trd', label: 'S→S 트레이드인 +3%', pct: 3 });
+      list.push({ id: 's_trd', label: 'K2K 트레이드인 +3%', pct: 3 });
       list.push({ id: 'trd', label: '트레이드인 +1%', pct: 1 });
     } else if (t.cls !== 'V') {
       list.push({ id: 'trd', label: '트레이드인 +1%', pct: 1 });
     }
+    if (isE300Tradeup(t)) list.push({ id: 'tradeup', label: 'E 300 Trade-up +5%', pct: 5 });
     var cq = conquestPct(t);
     if (cq > 0) {
-      list.push({ id: 'conq', label: '타브랜드 +' + cq + '%' + (isMy27S(t) ? '(+EW)' : ''), pct: cq });
+      list.push({ id: 'conq', label: '타브랜드 +' + cq + '%', pct: cq });
     }
     if (govEligible(t)) list.push({ id: 'gov', label: '협약기업 +7%', pct: 7 });
     list.push({ id: 'mou_emp', label: '제휴 임직원 +2%', pct: 2 });
@@ -1772,7 +1774,7 @@
     if (t.cash && t.cash.p) {
       el.selBadge.textContent = '−' + t.cash.p + '%';
       el.selBadge.className = 'badge';
-      el.selHint.textContent = '12월 프로모션';
+      el.selHint.textContent = '1월 프로모션';
     } else if (t.cash && t.cash.amt) {
       el.selBadge.textContent = '−' + man(t.cash.amt) + '만';
       el.selBadge.className = 'badge';
@@ -2165,12 +2167,12 @@
     el.rateSrc.textContent = pay === 'inst' ? rateNoteFor(t, S) :
       (pay === 'op' ? (t && mbfOlRec(t, S)
         ? '판매왕 MBF 운용리스 실측 금리 (패키지·기간·km별 자동 적용)'
-        : '판매왕 운용리스 실측 없음 — 12월 MBF 금리표 기준(참고)') :
+        : '판매왕 운용리스 실측 없음 — 1월 MBM 금리표 기준(참고)') :
         (pay === 'defer' ? (t && typeof t.msr === 'number'
-          ? '12월 MBF 프로모션 요약표 MB-SURE 60개월·선수30% 기준 + 기간·선수금 보정'
-          : '12월 MBF 금리표 고정(60개월·선수금 30% 기준 + 기간·선수금 보정) · 요약표 MB-SURE 값 없음') :
+          ? '1월 MBM 금리표 일반안심보장할부 60개월·선수30% 기준 + 기간·선수금 보정'
+          : '1월 MBM 금리표 고정(60개월·선수금 30% 기준 + 기간·선수금 보정) · 안심보장 값 없음') :
           (pay === 'fl' ? '금융리스: 판매왕 데이터 없음 — 할부(IF) 금리 기준' :
-            '12월 MBF 금리표 고정(60개월·선수금 30% 기준 + 기간·선수금 보정)')));
+            '1월 MBM 금리표 고정(60개월·선수금 30% 기준 + 기간·선수금 보정)')));
     if (el.freeBtn) {
       if (pay === 'inst') {
         var finfo = freeInterestFor(t);
@@ -2253,13 +2255,13 @@
       el.mbfSw.disabled = true;
     } else {
       if (t.cash) {
-        el.cashDesc.textContent = (t.cash.p ? t.cash.p + '% · ' : '지원금 · ') + '12월 프로모션';
+        el.cashDesc.textContent = (t.cash.p ? t.cash.p + '% · ' : '지원금 · ') + '1월 프로모션';
         el.cashAmt.textContent = '−' + won(dp.cash);
         el.cashAmt.className = 'amt num ' + (S.cashOn ? 'neg' : 'off');
         el.cashSw.disabled = false;
         el.cashSw.classList.toggle('on', S.cashOn);
       } else {
-        el.cashDesc.textContent = '12월 공지 할인 없음 · 직접 입력';
+        el.cashDesc.textContent = '1월 공지 할인 없음 · 직접 입력';
         el.cashAmt.textContent = '—';
         el.cashAmt.className = 'amt num off';
         el.cashSw.disabled = true;
@@ -2707,7 +2709,8 @@
       } else {
         // 상호 배타 규칙: Conquest <-> 재구매/트레이드인, S->S 트레이드인 <-> 일반 트레이드인, 협약/임직원/CEO 택1
         var drop = [];
-        if (id === 'conq') drop = ['s_ret', 'rep', 'trd', 's_trd'];
+        if (id === 'conq') drop = ['s_ret', 'rep', 'trd', 's_trd', 'tradeup'];
+        else if (id === 'tradeup') { drop = ['conq']; }
         else if (id === 's_ret' || id === 'rep' || id === 'trd' || id === 's_trd') {
           drop = ['conq'];
           if (id === 's_trd') drop.push('trd');
@@ -3396,7 +3399,7 @@
       totalLabel: S.regInclude === false ? '차량 최종가' : '총 예상 금액',
       totalSub: S.regInclude === false ? '등록비는 별도입니다' : '차량 최종가 ' + won(c.car) + '원 + 등록비 ' + won(c.reg) + '원',
       fin: fin, finTable: finTable,
-      note: '본 견적서는 상담·참고용으로 작성되었으며 확정 견적이 아닙니다. ' + (pe ? pe.y + '년 ' + pe.mo + '월' : '12월') + ' 프로모션 기준으로 재고와 조건에 따라 달라질 수 있으니, 정확한 금액은 담당 영업사원에게 확인해 주세요.'
+      note: '본 견적서는 상담·참고용으로 작성되었으며 확정 견적이 아닙니다. ' + (pe ? pe.y + '년 ' + pe.mo + '월' : '1월') + ' 프로모션 기준으로 재고와 조건에 따라 달라질 수 있으니, 정확한 금액은 담당 영업사원에게 확인해 주세요.'
     };
 
     /* ---- 단독 견적서 뷰 (MBF / KB캐피탈 / 현금) ---- */
