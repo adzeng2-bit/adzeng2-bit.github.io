@@ -10,11 +10,12 @@
   };
   var CLASS_ORDER = ['E', 'GLC', 'S', 'C', 'GLE', 'G', 'CLE', 'A', 'EQ', 'AMG', 'Maybach', 'V'];
   var PAY_LABEL = { cash: '현금', inst: '할부', defer: '유예할부', fl: '금융리스', op: '운용리스' };
+  /* 2027년 1월 Aged Consignment & Display Car Program (p.18): 3~8월 도착 위탁 +2% / 전시 +4%, 9~11월 도착 전시 +1%, 12월 도착 없음 */
   var STOCK_OPTS = {
     normal: { label: '일반', pct: 0 },
-    consign: { label: '위탁 (3~7월 도착)', pct: 2 },
-    show37: { label: '전시 (3~7월 도착)', pct: 4 },
-    show810: { label: '전시 (8~10월 도착)', pct: 1 }
+    consign: { label: '위탁 (3~8월 도착)', pct: 2 },
+    show37: { label: '전시 (3~8월 도착)', pct: 4 },
+    show810: { label: '전시 (9~11월 도착)', pct: 1 }
   };
   var KB = window.KB_DATA || null;
   var MBF_PKG = { A: 1, B: 3, C: 5 };
@@ -444,12 +445,11 @@
   }
   function stockPctOf(s) {
     var o = STOCK_OPTS[s && s.stock] || STOCK_OPTS.normal;
-    return round1((o.pct || 0) + (s && s.oldShow ? 1 : 0));
+    return round1(o.pct || 0);
   }
   function stockLabelOf(s) {
     var o = STOCK_OPTS[s && s.stock] || STOCK_OPTS.normal;
     var lab = o.label;
-    if (s && s.oldShow) lab = (lab === '일반' ? '' : lab + ' + ') + '1달 경과 전시차';
     return lab;
   }
   function floor10(n) { return Math.floor(n / 10) * 10; }
